@@ -10,7 +10,12 @@ import sinon from 'sinon';
 
 import {McpResponse} from '../../src/McpResponse.js';
 import {TimeoutError} from '../../src/third_party/browser.js';
-import {takeSnapshot, waitFor} from '../../src/tools/snapshot.js';
+import {zod} from '../../src/third_party/index.js';
+import {
+  MAX_WAIT_FOR_TEXTS,
+  takeSnapshot,
+  waitFor,
+} from '../../src/tools/snapshot.js';
 import {createHandlerMocks, createMockServerConfig} from '../mocks.js';
 
 describe('snapshot', () => {
@@ -190,6 +195,34 @@ describe('snapshot', () => {
         timeout: 2000,
         visible: true,
       });
+    });
+
+    it('accepts a short list of texts', () => {
+      const {args} = createHandlerMocks();
+      const schema = zod.object(waitFor(args).schema);
+      const result = schema.safeParse({
+        pageId: 1,
+        text: ['Order confirmed', 'Payment failed'],
+      });
+      assert.ok(result.success);
+    });
+
+    it('rejects more texts than the limit', () => {
+      const {args} = createHandlerMocks();
+      const schema = zod.object(waitFor(args).schema);
+      const text = Array.from(
+        {length: MAX_WAIT_FOR_TEXTS + 1},
+        (_, i) => `Item ${i}`,
+      );
+      const result = schema.safeParse({pageId: 1, text});
+      assert.strictEqual(result.success, false);
+    });
+
+    it('rejects a text that is too long', () => {
+      const {args} = createHandlerMocks();
+      const schema = zod.object(waitFor(args).schema);
+      const result = schema.safeParse({pageId: 1, text: ['x'.repeat(500)]});
+      assert.strictEqual(result.success, false);
     });
   });
 });
