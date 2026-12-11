@@ -8,9 +8,12 @@ import assert from 'node:assert';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 import {describe, it} from 'node:test';
+import sinon from 'sinon';
 
 import {
+  clearCanonicalPathCacheForTesting,
   fileUrlToPathWithPosixFallback,
   getTempFilePath,
   resolveCanonicalPath,
@@ -163,6 +166,35 @@ describe('resolveCanonicalPath', () => {
       resolved,
       path.join(canonicalTmpDir, 'dangling-dir', 'file.txt'),
     );
+  });
+});
+
+describe('resolveCanonicalPath cache', () => {
+  it('resolves a repeated path only once', async () => {
+    clearCanonicalPathCacheForTesting();
+    using tmpDir = createTempDir('resolve-canonical-cache-test-');
+    const filePath = path.join(tmpDir.path, 'screenshot.png');
+    await fs.writeFile(filePath, '');
+    const realpath = sinon.spy(fs, 'realpath');
+
+    const first = await resolveCanonicalPath(filePath);
+    const second = await resolveCanonicalPath(filePath);
+
+    assert.strictEqual(second, first);
+    sinon.assert.calledOnce(realpath);
+  });
+
+  it('caches relative and absolute spellings of a path together', async () => {
+    clearCanonicalPathCacheForTesting();
+    using tmpDir = createTempDir('resolve-canonical-cache-test-');
+    const filePath = path.join(tmpDir.path, 'snapshot.txt');
+    await fs.writeFile(filePath, '');
+    const realpath = sinon.spy(fs, 'realpath');
+
+    await resolveCanonicalPath(filePath);
+    await resolveCanonicalPath(path.relative(process.cwd(), filePath));
+
+    sinon.assert.calledOnce(realpath);
   });
 });
 

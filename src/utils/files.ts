@@ -47,8 +47,33 @@ export function fileUrlToPathWithPosixFallback(
   return fileURLToPath(parsed, {windows});
 }
 
+/**
+ * Canonical paths by absolute path. `validatePath()` resolves the canonical
+ * path of every file a tool reads or writes, and tools that keep saving into
+ * the same output directory repeat the same `realpath()` calls, plus a walk up
+ * the ancestors for files that do not exist yet, on every call.
+ */
+const canonicalPathCache = new Map<string, string>();
+
+/** @internal */
+export function clearCanonicalPathCacheForTesting(): void {
+  canonicalPathCache.clear();
+}
+
 export async function resolveCanonicalPath(filePath: string): Promise<string> {
   const absolutePath = path.resolve(filePath);
+  const cached = canonicalPathCache.get(absolutePath);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const canonicalPath = await resolveCanonicalPathUncached(absolutePath);
+  canonicalPathCache.set(absolutePath, canonicalPath);
+  return canonicalPath;
+}
+
+async function resolveCanonicalPathUncached(
+  absolutePath: string,
+): Promise<string> {
   try {
     // Get the true canonical path, resolving all symlinks.
     return await fs.realpath(absolutePath);
