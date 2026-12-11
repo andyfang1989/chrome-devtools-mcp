@@ -59,6 +59,14 @@ in the DevTools Elements panel (if any).`,
   },
 }));
 
+/**
+ * Each text becomes an `aria/` and a `text/` locator in every frame, and all
+ * of them poll until one matches, so a long list of long texts slows down the
+ * page for the whole wait.
+ */
+export const MAX_WAIT_FOR_TEXTS = 10;
+export const MAX_WAIT_FOR_TEXT_LENGTH = 200;
+
 export const waitFor: PageToolFactory = definePageTool(() => ({
   name: 'wait_for',
   description: `Wait for the specified text to appear on the selected page. By default, hidden text is also matched. Set visible to true to wait until the matched text is visible.`,
@@ -68,10 +76,18 @@ export const waitFor: PageToolFactory = definePageTool(() => ({
   },
   schema: {
     text: zod
-      .array(zod.string())
+      .array(
+        zod.string().refine(value => value.length < MAX_WAIT_FOR_TEXT_LENGTH, {
+          message: `Each text must be at most ${MAX_WAIT_FOR_TEXT_LENGTH} characters.`,
+        }),
+      )
       .min(1)
+      .max(MAX_WAIT_FOR_TEXTS, {
+        message: `Pass at most ${MAX_WAIT_FOR_TEXTS} texts.`,
+      })
       .describe(
-        'Non-empty list of texts. Resolves when any value matches an ' +
+        `Non-empty list of up to ${MAX_WAIT_FOR_TEXTS} texts of at most ` +
+          `${MAX_WAIT_FOR_TEXT_LENGTH} characters each. Resolves when any value matches an ` +
           'accessible name exactly or is a substring of DOM text. Matching ' +
           'is case-sensitive. DOM text preserves spaces and newlines, unlike ' +
           'snapshot text which may normalize whitespace. Use the original ' +
