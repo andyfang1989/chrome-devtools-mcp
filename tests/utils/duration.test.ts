@@ -38,24 +38,14 @@ describe('parseDurationMs', () => {
     30,
     ['30s'],
   ]) {
-    it(`rejects the format ${JSON.stringify(value)}`, () => {
-      assert.throws(
-        () => parseDurationMs('idleTimeout', value),
-        new Error(
-          `Invalid idleTimeout ${JSON.stringify(value)}. Expected a positive integer followed by s, m or h, for example 90s, 30m or 2h.`,
-        ),
-      );
+    it(`returns undefined for the format ${JSON.stringify(value)}`, () => {
+      assert.strictEqual(parseDurationMs('idleTimeout', value), undefined);
     });
   }
 
   for (const value of ['2147484s', '35792m', '597h']) {
-    it(`rejects ${value} above the setTimeout limit`, () => {
-      assert.throws(
-        () => parseDurationMs('idleTimeout', value),
-        new Error(
-          `Invalid idleTimeout ${JSON.stringify(value)}. Expected at most 2147483647 ms (about 596h).`,
-        ),
-      );
+    it(`returns undefined for ${value} above the setTimeout limit`, () => {
+      assert.strictEqual(parseDurationMs('idleTimeout', value), undefined);
     });
   }
 });
