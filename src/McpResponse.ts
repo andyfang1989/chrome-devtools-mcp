@@ -590,11 +590,25 @@ export class McpResponse implements Response {
     if (!this.#page) {
       throw new Error('Response must have a page');
     }
-    this.#page.textSnapshot = await TextSnapshot.create(this.#page, {
-      selector: this.#snapshotParams.selector,
-      verbose: this.#snapshotParams.verbose,
-      devtoolsData: this.#devToolsData,
-    });
+    const cacheKey = JSON.stringify([
+      this.#page.url(),
+      this.#snapshotParams.selector ?? null,
+      this.#snapshotParams.verbose ?? false,
+    ]);
+    const cached = this.#page.snapshotCache;
+    if (cached?.key === cacheKey) {
+      this.#page.textSnapshot = cached.snapshot;
+    } else {
+      this.#page.textSnapshot = await TextSnapshot.create(this.#page, {
+        selector: this.#snapshotParams.selector,
+        verbose: this.#snapshotParams.verbose,
+        devtoolsData: this.#devToolsData,
+      });
+      this.#page.snapshotCache = {
+        key: cacheKey,
+        snapshot: this.#page.textSnapshot,
+      };
+    }
     const formatter = new SnapshotFormatter(this.#page.textSnapshot);
     if (this.#snapshotParams.filePath) {
       const result = await context.saveFile(

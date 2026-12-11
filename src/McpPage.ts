@@ -203,6 +203,14 @@ export class McpPage implements ContextPage {
 
   // Snapshot
   textSnapshot: TextSnapshot | null = null;
+  /**
+   * The last snapshot built for take_snapshot, with the URL, selector and
+   * verbosity it was built for. Building the accessibility tree of a large
+   * page takes hundreds of milliseconds, and agents often take several
+   * snapshots in a row while they plan the next step. A navigation changes the
+   * URL and therefore the key, so the cache needs no separate invalidation.
+   */
+  snapshotCache?: {key: string; snapshot: TextSnapshot};
   uniqueBackendNodeIdToMcpId: Map<string, string> = new Map<string, string>();
   extraHandles: ElementHandle[] = [];
 
