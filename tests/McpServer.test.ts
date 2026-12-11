@@ -212,6 +212,51 @@ describe('McpServer', () => {
     }
   });
 
+  it('keeps the latest roots when an earlier roots/list answer arrives late', async () => {
+    const {server, context} = await createTestServer();
+    const staleRoot = 'file:///tmp/stale-client-root';
+    const currentRoot = 'file:///tmp/current-client-root';
+    const releaseFirstAnswer = Promise.withResolvers<void>();
+    const secondAnswered = Promise.withResolvers<void>();
+    let listCount = 0;
+
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client(
+      {name: 'test', version: '1.0.0'},
+      {capabilities: {roots: {listChanged: true}}},
+    );
+    client.setRequestHandler('roots/list', async () => {
+      listCount++;
+      if (listCount === 1) {
+        await releaseFirstAnswer.promise;
+        return {roots: [{uri: staleRoot, name: 'stale-root'}]};
+      }
+      secondAnswered.resolve();
+      return {roots: [{uri: currentRoot, name: 'current-root'}]};
+    });
+    await client.connect(clientTransport);
+
+    try {
+      await client.notification({method: 'notifications/roots/list_changed'});
+      await secondAnswered.promise;
+      const result = await server.callTool('list_pages', {});
+      assert.strictEqual(result.isError, undefined);
+
+      releaseFirstAnswer.resolve();
+      await client.ping();
+
+      sinon.assert.calledOnce(context.setRoots);
+      const roots = context.setRoots.firstCall.args[0] ?? [];
+      assert.ok(roots.some(root => root.uri === currentRoot));
+      assert.ok(!roots.some(root => root.uri === staleRoot));
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  });
+
   it('creates a single context when two tool calls start concurrently', async () => {
     const context = createMockMcpContext();
     context.ensureBrowser.resolves(createMockPuppeteerBrowser());

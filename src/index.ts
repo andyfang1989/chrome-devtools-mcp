@@ -84,6 +84,8 @@ export class McpServer {
    * negotiates roots but never answers only delays the first calls.
    */
   #initialRoots?: Promise<void>;
+  /** Incremented for every `roots/list` request; only the latest may apply. */
+  #rootsRequestId = 0;
   #configWatcher?: ConfigWatcher;
   #idleTimer?: IdleTimer;
   #idleCloseAbortController?: AbortController;
@@ -369,16 +371,21 @@ export class McpServer {
     if (!this.server.server.getClientCapabilities()?.roots) {
       return;
     }
-    try {
-      const result = await this.server.server.request(
-        {method: 'roots/list'},
-        timeout === undefined ? undefined : {timeout},
-      );
-      this.#lastClientRoots = result.roots;
-      this.#context?.setRoots(this.#combinedRoots());
-    } catch (e) {
-      logger?.('Failed to list roots', e);
+    // A roots/list_changed notification can arrive while an earlier
+    // roots/list request is still in flight, and the client may answer the
+    // requests out of order. Only the most recent request may update the
+    // roots, otherwise a late answer overwrites newer roots with stale ones.
+    const requestId = ++this.#rootsRequestId;
+    const result = await this.server.server.request(
+      {method: 'roots/list'},
+      timeout === undefined ? undefined : {timeout},
+    );
+    if (requestId !== this.#rootsRequestId) {
+      logger?.(`Ignoring stale roots/list response ${requestId}`);
+      return;
     }
+    this.#lastClientRoots = result.roots;
+    this.#context?.setRoots(this.#combinedRoots());
   }
 
   #ensureContext(): Promise<McpContext> {
