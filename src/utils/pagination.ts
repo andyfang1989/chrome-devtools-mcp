@@ -33,7 +33,9 @@ export function paginate<Item>(
   const paginated =
     options.pageSize !== undefined || options.pageIdx !== undefined;
   const pageSize = paginated ? (options.pageSize ?? DEFAULT_PAGE_SIZE) : total;
-  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 0;
+  // There is always at least one page, even when `items` is empty, so an empty
+  // result reads as "Page 1 of 1" and is never flagged as an invalid page.
+  const totalPages = Math.max(1, pageSize > 0 ? Math.ceil(total / pageSize) : 0);
   const requestedPage = options.pageIdx ?? 0;
   const invalidPage = requestedPage < 0 || requestedPage >= totalPages;
   const currentPage = invalidPage ? 0 : requestedPage;

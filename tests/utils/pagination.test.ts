@@ -74,4 +74,26 @@ describe('paginate', () => {
     assert.strictEqual(result.endIndex, 25);
     assert.strictEqual(result.hasNextPage, false);
   });
+
+  // Finding 1: an empty list must still report a single, valid first page.
+  it('reports one valid page for an empty list without options', () => {
+    const result = paginate<string>([]);
+    assert.strictEqual(result.items.length, 0);
+    assert.strictEqual(result.currentPage, 0);
+    assert.strictEqual(result.totalPages, 1);
+    assert.strictEqual(result.hasNextPage, false);
+    assert.strictEqual(result.hasPreviousPage, false);
+    assert.strictEqual(result.startIndex, 0);
+    assert.strictEqual(result.endIndex, 0);
+    assert.strictEqual(result.invalidPage, false);
+  });
+
+  it('reports one valid page for an empty list with the first page requested', () => {
+    const result = paginate<string>([], {pageSize: 10, pageIdx: 0});
+    assert.strictEqual(result.items.length, 0);
+    assert.strictEqual(result.currentPage, 0);
+    assert.strictEqual(result.totalPages, 1);
+    assert.strictEqual(result.hasNextPage, false);
+    assert.strictEqual(result.invalidPage, false);
+  });
 });
