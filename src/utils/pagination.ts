@@ -19,35 +19,27 @@ export interface PaginationResult<Item> {
 
 const DEFAULT_PAGE_SIZE = 20;
 
+/**
+ * Returns one page of `items`. Without options, the only page holds every
+ * item; with only `pageIdx`, pages hold {@link DEFAULT_PAGE_SIZE} items. A
+ * page index outside the available pages falls back to the first page and
+ * sets `invalidPage`.
+ */
 export function paginate<Item>(
   items: readonly Item[],
-  options?: PaginationOptions,
+  options: PaginationOptions = {},
 ): PaginationResult<Item> {
   const total = items.length;
-
-  if (!options || noPaginationOptions(options)) {
-    return {
-      items,
-      currentPage: 0,
-      totalPages: 1,
-      hasNextPage: false,
-      hasPreviousPage: false,
-      startIndex: 0,
-      endIndex: total,
-      invalidPage: false,
-    };
-  }
-
-  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const {currentPage, invalidPage} = resolvePageIndex(
-    options.pageIdx,
-    totalPages,
-  );
+  const paginated =
+    options.pageSize !== undefined || options.pageIdx !== undefined;
+  const pageSize = paginated ? (options.pageSize ?? DEFAULT_PAGE_SIZE) : total;
+  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 0;
+  const requestedPage = options.pageIdx ?? 0;
+  const invalidPage = requestedPage < 0 || requestedPage >= totalPages;
+  const currentPage = invalidPage ? 0 : requestedPage;
 
   const startIndex = currentPage * pageSize;
   const pageItems = items.slice(startIndex, startIndex + pageSize);
-  const endIndex = startIndex + pageItems.length;
 
   return {
     items: pageItems,
@@ -56,29 +48,7 @@ export function paginate<Item>(
     hasNextPage: currentPage < totalPages - 1,
     hasPreviousPage: currentPage > 0,
     startIndex,
-    endIndex,
+    endIndex: startIndex + pageItems.length,
     invalidPage,
   };
-}
-
-function noPaginationOptions(options: PaginationOptions): boolean {
-  return options.pageSize === undefined && options.pageIdx === undefined;
-}
-
-function resolvePageIndex(
-  pageIdx: number | undefined,
-  totalPages: number,
-): {
-  currentPage: number;
-  invalidPage: boolean;
-} {
-  if (pageIdx === undefined) {
-    return {currentPage: 0, invalidPage: false};
-  }
-
-  if (pageIdx < 0 || pageIdx >= totalPages) {
-    return {currentPage: 0, invalidPage: true};
-  }
-
-  return {currentPage: pageIdx, invalidPage: false};
 }

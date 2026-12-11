@@ -44,4 +44,34 @@ describe('paginate', () => {
     assert.strictEqual(result.hasPreviousPage, true);
     assert.strictEqual(result.invalidPage, false);
   });
+
+  it('falls back to the first page for an out-of-range pageIdx', () => {
+    const items = Array.from({length: 25}, (_, i) => `item-${i}`);
+    const result = paginate(items, {pageSize: 10, pageIdx: 5});
+    assert.strictEqual(result.currentPage, 0);
+    assert.strictEqual(result.items[0], 'item-0');
+    assert.strictEqual(result.invalidPage, true);
+  });
+
+  it('marks a negative pageIdx as invalid', () => {
+    const items = Array.from({length: 5}, (_, i) => `item-${i}`);
+    const result = paginate(items, {pageSize: 2, pageIdx: -1});
+    assert.strictEqual(result.currentPage, 0);
+    assert.strictEqual(result.invalidPage, true);
+  });
+
+  it('returns a partial last page', () => {
+    const items = Array.from({length: 25}, (_, i) => `item-${i}`);
+    const result = paginate(items, {pageSize: 10, pageIdx: 2});
+    assert.deepStrictEqual(result.items, [
+      'item-20',
+      'item-21',
+      'item-22',
+      'item-23',
+      'item-24',
+    ]);
+    assert.strictEqual(result.startIndex, 20);
+    assert.strictEqual(result.endIndex, 25);
+    assert.strictEqual(result.hasNextPage, false);
+  });
 });
