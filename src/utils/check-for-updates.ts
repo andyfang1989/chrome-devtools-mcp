@@ -64,6 +64,21 @@ export async function checkForUpdates(message: string): Promise<void> {
     return;
   }
 
+  // Several servers often start at the same time (one per agent session), and
+  // each of them used to spawn its own refresh. Only the process that creates
+  // the lock file refreshes the cache; check-latest-version removes the lock
+  // when it is done. The PID in the lock lets a later process detect a lock
+  // left behind by a process that crashed.
+  const lockPath = `${cachePath}.lock`;
+  try {
+    await fs.writeFile(lockPath, String(process.pid), {flag: 'wx'});
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+      return;
+    }
+    throw error;
+  }
+
   // Update mtime immediately to prevent multiple subprocesses.
   try {
     const parentDir = path.dirname(cachePath);
@@ -90,7 +105,7 @@ export async function checkForUpdates(message: string): Promise<void> {
   try {
     const child = child_process.spawn(
       process.execPath,
-      [scriptPath, cachePath],
+      [scriptPath, cachePath, lockPath],
       {
         detached: true,
         stdio: 'ignore',

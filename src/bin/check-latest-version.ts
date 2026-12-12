@@ -35,6 +35,7 @@ function getRegistry(): string {
 }
 
 const cachePath = process.argv[2];
+const lockPath = process.argv[3];
 
 if (cachePath) {
   try {
@@ -49,6 +50,9 @@ if (cachePath) {
     ) {
       await fs.mkdir(path.dirname(cachePath), {recursive: true});
       await fs.writeFile(cachePath, JSON.stringify({version: data.version}));
+    }
+    if (lockPath) {
+      await fs.rm(lockPath, {force: true});
     }
   } catch {
     // Ignore errors.

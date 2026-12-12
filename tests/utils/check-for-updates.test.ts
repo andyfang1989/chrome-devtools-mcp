@@ -135,6 +135,7 @@ describe('checkForUpdates', () => {
       spawnStub.firstCall.args[1][0]?.includes('check-latest-version.js'),
     );
     assert.ok(spawnStub.firstCall.args[1][1]?.includes('latest.json'));
+    assert.ok(spawnStub.firstCall.args[1][2]?.endsWith('latest.json.lock'));
     assert.strictEqual(spawnStub.firstCall.args[2]?.detached, true);
     assert.strictEqual(spawnStub.firstCall.args[2]?.windowsHide, true);
     sinon.assert.calledOnce(unrefSpy);
@@ -164,6 +165,26 @@ describe('checkForUpdates', () => {
     sinon.assert.notCalled(warnStub);
     sinon.assert.calledOnce(spawnStub);
     sinon.assert.calledOnce(unrefSpy);
+  });
+
+  it('does not spawn a second refresh while another process holds the lock', async () => {
+    sinon.stub(os, 'homedir').returns('/home/user');
+    sinon.stub(fs, 'stat').resolves({
+      mtimeMs: Date.now() - 25 * 60 * 60 * 1000, // 25 hours ago
+    } as unknown as Stats);
+    sinon.stub(fs, 'readFile').resolves(JSON.stringify({version: VERSION}));
+    (fs.writeFile as sinon.SinonStub).callsFake(async filePath => {
+      if (filePath.toString().endsWith('.lock')) {
+        throw Object.assign(new Error('EEXIST: file already exists'), {
+          code: 'EEXIST',
+        });
+      }
+    });
+    const spawnStub = sinon.stub(child_process, 'spawn');
+
+    await checkForUpdates('Run `npm update` to update.');
+
+    sinon.assert.notCalled(spawnStub);
   });
 
   it('spawns detached process if cache is missing', async () => {
