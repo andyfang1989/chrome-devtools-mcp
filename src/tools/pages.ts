@@ -105,6 +105,22 @@ export const closePage: ToolFactory = defineTool(() => ({
   },
 }));
 
+/**
+ * Isolated context names are echoed back in list_pages, so they are limited to
+ * 1-64 printable identifier characters. Longer or arbitrary names made the page
+ * listing hard to read and let agents create contexts they could not refer to.
+ */
+export const MAX_ISOLATED_CONTEXT_NAME_LENGTH = 64;
+const ISOLATED_CONTEXT_NAME_PATTERN = /^[A-Za-z0-9._-]*$/;
+
+/** @internal */
+export function isValidIsolatedContextName(name: string): boolean {
+  return (
+    name.length <= MAX_ISOLATED_CONTEXT_NAME_LENGTH &&
+    ISOLATED_CONTEXT_NAME_PATTERN.test(name)
+  );
+}
+
 export const newPage: ToolFactory = defineTool((args: ParsedArguments) => {
   return {
     name: 'new_page',
@@ -130,6 +146,13 @@ export const newPage: ToolFactory = defineTool((args: ParsedArguments) => {
           }),
       isolatedContext: zod
         .string()
+        .max(MAX_ISOLATED_CONTEXT_NAME_LENGTH, {
+          message: `Isolated context names must be at most ${MAX_ISOLATED_CONTEXT_NAME_LENGTH} characters.`,
+        })
+        .regex(ISOLATED_CONTEXT_NAME_PATTERN, {
+          message:
+            'Isolated context names may only contain letters, digits, ".", "_" and "-".',
+        })
         .optional()
         .describe(
           'If specified, the page is created in an isolated browser context with the given name. ' +

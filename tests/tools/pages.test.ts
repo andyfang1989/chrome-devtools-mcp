@@ -20,6 +20,8 @@ import {
   resizePage,
   handleDialog,
   getTabId,
+  isValidIsolatedContextName,
+  MAX_ISOLATED_CONTEXT_NAME_LENGTH,
 } from '../../src/tools/pages.js';
 import {
   createHandlerMocks,
@@ -759,6 +761,32 @@ describe('pages', () => {
           undefined,
         );
       });
+    });
+
+    it('accepts a typical isolated context name', () => {
+      const args = createMockParsedArguments();
+      const schema = zod.object(newPage(args).schema);
+      const result = schema.safeParse({
+        url: 'https://example.com',
+        isolatedContext: 'checkout-flow_2',
+      });
+      assert.ok(result.success);
+    });
+
+    it('rejects isolated context names outside 1-64 characters', () => {
+      const args = createMockParsedArguments();
+      const schema = zod.object(newPage(args).schema);
+      const result = schema.safeParse({
+        url: 'https://example.com',
+        isolatedContext: 'a'.repeat(MAX_ISOLATED_CONTEXT_NAME_LENGTH + 1),
+      });
+      assert.strictEqual(result.success, false);
+    });
+
+    it('rejects isolated context names with spaces or slashes', () => {
+      assert.strictEqual(isValidIsolatedContextName('my session'), false);
+      assert.strictEqual(isValidIsolatedContextName('../session'), false);
+      assert.strictEqual(isValidIsolatedContextName('session-a'), true);
     });
 
     it('closes an isolated page without errors', async () => {
