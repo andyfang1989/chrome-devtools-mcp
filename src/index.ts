@@ -93,9 +93,13 @@ export class McpServer {
     this.#config = config;
     this.#browserManager = options.browserManager;
     const serverArgs = this.#config.resolved;
-    if (serverArgs.idleTimeout !== undefined) {
+    const idleTimeoutMs =
+      serverArgs.idleTimeout === undefined
+        ? undefined
+        : parseDurationMs('idleTimeout', serverArgs.idleTimeout);
+    if (idleTimeoutMs !== undefined) {
       this.#idleTimer = new IdleTimer({
-        timeoutMs: parseDurationMs('idleTimeout', serverArgs.idleTimeout),
+        timeoutMs: idleTimeoutMs,
         onIdle: () => {
           void this.#closeIdleBrowser();
         },

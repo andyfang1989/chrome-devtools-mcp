@@ -42,6 +42,8 @@ import {
   SESSION_ID_ENV_VAR,
 } from './utils.js';
 
+const DEFAULT_RPC_TIMEOUT_MS = 180_000;
+
 const DEFAULT_CLI_ARGS = ['--viaCli'];
 
 class CliExitError extends Error {
@@ -281,7 +283,8 @@ export async function runCli(
             'How long to wait for the tool call before cancelling it, as a positive integer followed by s, m or h, for example 90s, 5m or 1h. The --timeout of a tool does not change it.',
           default: '180s',
           requiresArg: true,
-          coerce: (value: unknown) => parseDurationMs('rpc-timeout', value),
+          coerce: (value: unknown) =>
+            parseDurationMs('rpc-timeout', value) ?? DEFAULT_RPC_TIMEOUT_MS,
         });
         registerCommandArgs(builder, args);
         return builder;

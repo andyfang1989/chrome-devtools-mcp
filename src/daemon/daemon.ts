@@ -132,12 +132,15 @@ async function setupMCPServer(): Promise<void> {
     logFile,
   });
   const idleTimeout = args.idleTimeout;
-  const idleTimer =
+  const idleTimeoutMs =
     idleTimeout === undefined
       ? undefined
+      : parseDurationMs('idleTimeout', idleTimeout);
+  const idleTimer =
+    idleTimeoutMs === undefined
+      ? undefined
       : new IdleTimer({
-          timeoutMs:
-            parseDurationMs('idleTimeout', idleTimeout) + DAEMON_IDLE_GRACE_MS,
+          timeoutMs: idleTimeoutMs + DAEMON_IDLE_GRACE_MS,
           onIdle: () => {
             logger?.(`No tool call for ${idleTimeout}, exiting.`);
             void cleanup();
