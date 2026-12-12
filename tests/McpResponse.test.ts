@@ -351,6 +351,33 @@ describe('McpResponse', () => {
     });
   });
 
+  it('reuses the snapshot while the page stays on the same URL', async () => {
+    await withMcpContext(async (response, context) => {
+      const page = context.getSelectedMcpPage().pptrPage;
+      await page.setContent(html`<button>Submit</button>`);
+      const create = sinon.spy(TextSnapshot, 'create');
+      response.includeSnapshot();
+      await response.handle(context);
+      const second = await response.handle(context);
+      sinon.assert.calledOnce(create);
+      assert.ok(getTextContent(second.content[0]).includes('Submit'));
+    });
+  });
+
+  it('takes a new snapshot after a navigation', async () => {
+    await withMcpContext(async (response, context) => {
+      const page = context.getSelectedMcpPage().pptrPage;
+      await page.goto('data:text/html,<button>First</button>');
+      const create = sinon.spy(TextSnapshot, 'create');
+      response.includeSnapshot();
+      await response.handle(context);
+      await page.goto('data:text/html,<button>Second</button>');
+      const second = await response.handle(context);
+      sinon.assert.calledTwice(create);
+      assert.ok(getTextContent(second.content[0]).includes('Second'));
+    });
+  });
+
   it('preserves mapping ids across multiple snapshots', async () => {
     await withMcpContext(async (response, context) => {
       const page = context.getSelectedMcpPage().pptrPage;
@@ -379,6 +406,8 @@ describe('McpResponse', () => {
         newBtn.textContent = 'Button 2';
         document.body.prepend(newBtn);
       });
+      // The DOM changed without a navigation, so drop the cached snapshot.
+      context.getSelectedMcpPage().snapshotCache = undefined;
 
       // Second snapshot
       const res2 = await response.handle(context);
@@ -468,7 +497,15 @@ describe('McpResponse', () => {
         const btn1Id = btn1IdMatch[1];
 
         // Navigate to the same page again (or meaningful navigation)
-        await page.goto(server.getRoute('/page.html'));
+        server.addHtmlRoute(
+          '/page-2.html',
+          html`
+            <div>
+              <button id="btn1">Button 1</button>
+            </div>
+          `,
+        );
+        await page.goto(server.getRoute('/page-2.html'));
 
         const res2 = await response.handle(context);
         const text2 = getTextContent(res2.content[0]);
