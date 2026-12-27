@@ -31,3 +31,32 @@ describe('parseLogpoint', () => {
     assert.throws(() => parseLogpoint('src/app.ts:4:0 x'), /1-based/);
   });
 });
+
+describe('parseLogpoint coordinate limits', () => {
+  it('accepts both endpoints in the 1-based input', () => {
+    assert.deepStrictEqual(parseLogpoint('app.js:1:2147483648 x'), {
+      url: 'app.js',
+      lineNumber: 1,
+      columnNumber: 2_147_483_648,
+      expression: 'x',
+    });
+    assert.deepStrictEqual(parseLogpoint('app.js:2147483648 x'), {
+      url: 'app.js',
+      lineNumber: 2_147_483_648,
+      expression: 'x',
+    });
+  });
+
+  it('identifies the out-of-range coordinate', () => {
+    for (const invalid of ['0', '2147483649', '9'.repeat(400)]) {
+      assert.throws(
+        () => parseLogpoint(`app.js:${invalid} x`),
+        /line.*2147483648/,
+      );
+      assert.throws(
+        () => parseLogpoint(`app.js:1:${invalid} x`),
+        /column.*2147483648/,
+      );
+    }
+  });
+});

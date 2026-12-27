@@ -69,6 +69,19 @@ export class LogpointError extends Error {
 export const LOGPOINT_FORMAT =
   '<url>:<lineNumber>[:<columnNumber>] <expression>';
 
+// LogpointManager subtracts one before passing a position to the debugger.
+const MAX_POSITION = 2_147_483_647 + 1;
+
+function parsePosition(value: string, field: 'line' | 'column'): number {
+  const position = Number(value);
+  if (!Number.isInteger(position) || position < 1 || position > MAX_POSITION) {
+    throw new Error(
+      `Invalid logpoint ${field}: expected a 1-based number from 1 to ${MAX_POSITION}.`,
+    );
+  }
+  return position;
+}
+
 /**
  * Parses a logpoint given as `<url>:<lineNumber>[:<columnNumber>] <expression>`.
  * The url may itself contain colons (for example a port), so the location is
@@ -84,16 +97,11 @@ export function parseLogpoint(text: string): LogpointOptions {
   const [, url, lineNumber, columnNumber, expression] = match;
   const logpoint: LogpointOptions = {
     url,
-    lineNumber: Number(lineNumber),
+    lineNumber: parsePosition(lineNumber, 'line'),
     expression,
   };
   if (columnNumber !== undefined) {
-    logpoint.columnNumber = Number(columnNumber);
-  }
-  if (logpoint.lineNumber < 1 || logpoint.columnNumber === 0) {
-    throw new Error(
-      `Invalid logpoint "${text}": line and column numbers are 1-based.`,
-    );
+    logpoint.columnNumber = parsePosition(columnNumber, 'column');
   }
   return logpoint;
 }
