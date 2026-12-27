@@ -30,7 +30,44 @@ describe('raceWithSignal', () => {
     assert.deepStrictEqual(getEventListeners(controller.signal, 'abort'), []);
   });
 
+  it('leaves a delivered result with the caller when aborted later', async () => {
+    const controller = new AbortController();
+    const released: string[] = [];
+    const result = await raceWithSignal(
+      Promise.resolve('element'),
+      controller.signal,
+      value => {
+        released.push(value);
+      },
+    );
+    controller.abort();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.strictEqual(result, 'element');
+    assert.deepStrictEqual(released, []);
+  });
+
   for (const alreadyAborted of [false, true]) {
+    it(`releases a result delivered after cancellation (alreadyAborted=${alreadyAborted})`, async () => {
+      const controller = new AbortController();
+      const operation = Promise.withResolvers<string>();
+      const released: string[] = [];
+      if (alreadyAborted) {
+        controller.abort('interrupted');
+      }
+      const result = raceWithSignal(
+        operation.promise,
+        controller.signal,
+        value => {
+          released.push(value);
+        },
+      );
+      controller.abort('interrupted');
+      await assert.rejects(result, reason => reason === 'interrupted');
+      operation.resolve('element');
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepStrictEqual(released, ['element']);
+    });
+
     it(`preserves cancellation and observes late rejection (alreadyAborted=${alreadyAborted})`, async () => {
       const controller = new AbortController();
       const operation = Promise.withResolvers<void>();
