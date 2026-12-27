@@ -14,6 +14,10 @@ import {
  */
 export class ExtensionItemStore<T extends object> {
   #storage = new Map<string, Array<WithSymbolId<T>>>();
+  readonly #indexes = new WeakMap<
+    Array<WithSymbolId<T>>,
+    Map<number, WithSymbolId<T>>
+  >();
   #maxItems: number;
   #onEvicted?: (item: WithSymbolId<T>) => void;
   #idGenerator = createIdGenerator();
@@ -47,7 +51,19 @@ export class ExtensionItemStore<T extends object> {
     if (!logs) {
       throw new Error(`No items found for extension ${extensionId}.`);
     }
-    const item = logs.find(item => item[stableIdSymbol] === stableId);
+    // Build the index only for extensions that receive detail requests.
+    let index = this.#indexes.get(logs);
+    if (!index || index.size !== logs.length) {
+      index = new Map();
+      for (const log of logs) {
+        const id = log[stableIdSymbol];
+        if (id !== undefined) {
+          index.set(id, log);
+        }
+      }
+      this.#indexes.set(logs, index);
+    }
+    const item = index.get(stableId);
     if (item) {
       return item;
     }
