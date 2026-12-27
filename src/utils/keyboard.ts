@@ -283,33 +283,33 @@ export function throwIfInvalidKey(key: string): KeyInput {
   throw new Error(invalidKeyMessage(key));
 }
 
+function parseCombination(keyInput: string): KeyInput[] {
+  const keys: KeyInput[] = [];
+  // The first character after a separator belongs to the next key, even
+  // when it is itself a plus sign (e.g. Control++).
+  for (const [, name] of keyInput.matchAll(/(?:^|\+)(.[^+]*)/g)) {
+    keys.push(throwIfInvalidKey(name));
+  }
+  return keys;
+}
+
 /**
  * Returns the primary key, followed by modifiers in original order.
  */
 export function parseKey(keyInput: string): [KeyInput, ...KeyInput[]] {
-  let key = '';
-  const result: KeyInput[] = [];
-  for (const ch of keyInput) {
-    // Handle cases like Shift++.
-    if (ch === '+' && key) {
-      result.push(throwIfInvalidKey(key));
-      key = '';
-    } else {
-      key += ch;
-    }
-  }
-  if (key) {
-    result.push(throwIfInvalidKey(key));
+  if (isValidKey(keyInput)) {
+    return [keyInput];
   }
 
-  const primaryKey = result.at(-1);
+  const keys = parseCombination(keyInput);
+  const primaryKey = keys.at(-1);
   if (primaryKey === undefined) {
     throw new Error(`Key ${keyInput} could not be parsed.`);
   }
 
-  if (new Set(result).size !== result.length) {
+  if (new Set(keys).size !== keys.length) {
     throw new Error(`Key ${keyInput} contains duplicate keys.`);
   }
 
-  return [primaryKey, ...result.slice(0, -1)];
+  return [primaryKey, ...keys.slice(0, -1)];
 }
