@@ -299,11 +299,16 @@ async function selectOption(
   for (const child of aXNode.children) {
     if (child.role === 'option' && child.name === value && child.value) {
       optionFound = true;
-      using childHandle = await raceWithSignal(child.elementHandle(), signal);
+      using childHandle = await raceWithSignal(
+        child.elementHandle(),
+        signal,
+        option => option?.dispose(),
+      );
       if (childHandle) {
         using childValueHandle = await raceWithSignal(
           childHandle.getProperty('value'),
           signal,
+          property => property.dispose(),
         );
 
         const childValue = await raceWithSignal(
@@ -346,6 +351,7 @@ async function fillFormElements(
         using handle = await raceWithSignal(
           page.getElementByUid(uid),
           signal,
+          element => element.dispose(),
         ).catch(error => {
           if (signal.aborted && previousUid) {
             currentUid = previousUid;
