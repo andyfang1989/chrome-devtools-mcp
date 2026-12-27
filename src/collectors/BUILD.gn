@@ -5,6 +5,7 @@ import("../../for_agents.gni")
 
 for_agents_module("collectors") {
   sources = [
+    "ExtensionItemStore.ts",
     "PageCollector.ts",
     "ServiceWorkerCollector.ts",
   ]

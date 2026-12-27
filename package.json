@@ -18,6 +18,7 @@
     "docs:generate": "node scripts/generate-docs.ts",
     "start": "npm run build && node ../out/Default/gen/for_agents/src/bin/chrome-devtools-mcp.js",
     "start-debug": "npm run build && NODE_DEBUG=mcp:* node ../out/Default/gen/for_agents/src/bin/chrome-devtools-mcp.js",
+    "practice": "node --import ./scripts/practice.ts --test tests/utils/logpoint.test.ts tests/utils/raceWithSignal.test.ts tests/utils/keyboard.test.ts tests/collectors/ExtensionItemStore.test.ts tests/utils/id.test.ts",
     "test": "npm run build && node ../out/Default/gen/for_agents/tests/run-tests.js",
     "test:no-build": "node ../out/Default/gen/for_agents/tests/run-tests.js",
     "test:only": "npm run build && node ../out/Default/gen/for_agents/tests/run-tests.js --test-only",
