@@ -61,6 +61,21 @@ describe('parseKey', () => {
     ]);
   });
 
+  it('preserves literal characters in shortcuts', () => {
+    assert.deepStrictEqual(parseKey('Meta+ '), [' ', 'Meta']);
+    assert.deepStrictEqual(parseKey('Control+Shift+?'), [
+      '?',
+      'Control',
+      'Shift',
+    ]);
+  });
+
+  it('rejects an unknown key after a modifier', () => {
+    assert.throws(() => parseKey('Control+NotAKey'), {
+      message: /^NotAKey is invalid\. Valid keys are: /,
+    });
+  });
+
   it('ignores a trailing separator', () => {
     assert.deepStrictEqual(parseKey('Shift+'), ['Shift']);
     assert.deepStrictEqual(parseKey('++'), ['+']);
