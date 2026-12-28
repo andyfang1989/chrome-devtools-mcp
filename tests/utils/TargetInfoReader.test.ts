@@ -30,6 +30,28 @@ describe('TargetInfoReader', () => {
     assert.equal(targets.get('c'), undefined);
   });
 
+  it('shares one browser query across page sections and returns independent maps', async () => {
+    let queries = 0;
+    const reader = new TargetInfoReader(async () => {
+      queries++;
+      return [page('a', 'Cart'), page('b', 'Receipt')];
+    });
+
+    const openedPages = await reader.read();
+    openedPages.delete('a');
+    const pages = await reader.read();
+    assert.equal(pages.get('a')?.title, 'Cart');
+    assert.equal(pages.get('b')?.title, 'Receipt');
+    assert.equal(queries, 1);
+  });
+
+  it('keeps data from separate browser contexts independent', async () => {
+    const first = new TargetInfoReader(async () => [page('a', 'Cart')]);
+    const second = new TargetInfoReader(async () => [page('a', 'Receipt')]);
+    assert.equal((await first.read()).get('a')?.title, 'Cart');
+    assert.equal((await second.read()).get('a')?.title, 'Receipt');
+  });
+
   it('allows another read after a failed query', async () => {
     let attempts = 0;
     const reader = new TargetInfoReader(async () => {
