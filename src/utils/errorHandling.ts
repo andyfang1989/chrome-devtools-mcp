@@ -65,12 +65,26 @@ export function devToolsActivePortPermissionError(
   });
 }
 
-export function getErrorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+function diagnosticError(error: Error): Error {
+  const seen = new Set<Error>();
+  let diagnostic = error;
+  let current: unknown = error;
+  while (current instanceof Error && !seen.has(current)) {
+    seen.add(current);
+    if (current.message) {
+      diagnostic = current;
+    }
+    current = current.cause;
+  }
+  return diagnostic;
 }
 
 export function toError(err: unknown): Error {
-  return err instanceof Error ? err : new Error(String(err));
+  return err instanceof Error ? diagnosticError(err) : new Error(String(err));
+}
+
+export function getErrorMessage(err: unknown): string {
+  return toError(err).message;
 }
 
 export function setupUnhandledRejectionHandler(onCrash: () => void): void {

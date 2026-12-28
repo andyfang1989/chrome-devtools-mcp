@@ -14,6 +14,7 @@ import {
   devToolsActivePortPermissionError,
   getErrorMessage,
   setupUnhandledRejectionHandler,
+  toError,
 } from '../../src/utils/errorHandling.js';
 
 describe('getErrorMessage', () => {
@@ -23,6 +24,35 @@ describe('getErrorMessage', () => {
 
   it('converts non-Error values to strings', () => {
     assert.strictEqual(getErrorMessage('string error'), 'string error');
+  });
+});
+
+describe('error normalization', () => {
+  it('keeps a typed failure intact', () => {
+    const failure = new TypeError('Invalid argument');
+    assert.strictEqual(toError(failure), failure);
+    assert.strictEqual(getErrorMessage(failure), 'Invalid argument');
+  });
+
+  it('recovers a diagnostic from nested empty wrappers', () => {
+    const failure = new Error('Connection refused');
+    const wrapped = new Error('', {cause: new Error('', {cause: failure})});
+    assert.strictEqual(toError(wrapped), failure);
+    assert.strictEqual(getErrorMessage(wrapped), 'Connection refused');
+  });
+
+  it('handles circular causes with no message', () => {
+    const error = new Error();
+    error.cause = new Error('', {cause: error});
+    assert.strictEqual(toError(error), error);
+    assert.strictEqual(getErrorMessage(error), '');
+  });
+
+  it('preserves the text of primitive rejections', () => {
+    for (const value of [0, false, null, undefined, 'failed']) {
+      assert.strictEqual(toError(value).message, String(value));
+      assert.strictEqual(getErrorMessage(value), String(value));
+    }
   });
 });
 
