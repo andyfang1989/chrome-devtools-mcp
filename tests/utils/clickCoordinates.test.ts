@@ -15,4 +15,20 @@ describe('click_at coordinates', () => {
     const point = {x: 50, y: 120};
     assert.deepStrictEqual(schema.parse(point), point);
   });
+
+  it('converts decimal strings without rounding', () => {
+    assert.deepStrictEqual(schema.parse({x: '125.75', y: '32'}), {
+      x: 125.75,
+      y: 32,
+    });
+  });
+
+  it('reports the offending axis for invalid coordinates', () => {
+    const result = schema.safeParse({x: -5, y: '24px'});
+    assert.ok(!result.success);
+    assert.deepStrictEqual(
+      result.error.issues.map(issue => issue.path),
+      [['x'], ['y']],
+    );
+  });
 });
