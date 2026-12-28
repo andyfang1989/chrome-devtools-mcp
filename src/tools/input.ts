@@ -7,6 +7,7 @@
 import type {ElementHandle, KeyInput} from '../third_party/browser.js';
 import {loadBrowser, zod} from '../third_party/index.js';
 import type {TextSnapshotNode} from '../types.js';
+import {clickCoordinates} from '../utils/clickCoordinates.js';
 import {parseKey, throwIfInvalidKey} from '../utils/keyboard.js';
 import {logger} from '../utils/logger.js';
 import {raceWithSignal} from '../utils/raceWithSignal.js';
@@ -209,8 +210,7 @@ export const clickAt: PageToolFactory = definePageTool(() => ({
     conditions: ['experimentalVision'],
   },
   schema: {
-    x: zod.number().describe('The x coordinate'),
-    y: zod.number().describe('The y coordinate'),
+    ...clickCoordinates,
     dblClick: dblClickSchema,
     includeSnapshot: includeSnapshotSchema,
   },

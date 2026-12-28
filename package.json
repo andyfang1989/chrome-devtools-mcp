@@ -18,6 +18,8 @@
     "docs:generate": "node scripts/generate-docs.ts",
     "start": "npm run build && node ../out/Default/gen/for_agents/src/bin/chrome-devtools-mcp.js",
     "start-debug": "npm run build && NODE_DEBUG=mcp:* node ../out/Default/gen/for_agents/src/bin/chrome-devtools-mcp.js",
+    "practice": "node --import ./scripts/practice.ts --import ./tests/setup.ts --test tests/utils/clickCoordinates.test.ts tests/utils/NetworkResourceLoader.test.ts tests/utils/errorHandling.test.ts tests/utils/TargetInfoReader.test.ts tests/utils/network.test.ts",
+    "practice:format": "prettier --check src/utils/clickCoordinates.ts src/utils/NetworkResourceLoader.ts src/utils/errorHandling.ts src/utils/TargetInfoReader.ts src/utils/network.ts tests/utils/clickCoordinates.test.ts tests/utils/NetworkResourceLoader.test.ts tests/utils/errorHandling.test.ts tests/utils/TargetInfoReader.test.ts tests/utils/network.test.ts",
     "test": "npm run build && node ../out/Default/gen/for_agents/tests/run-tests.js",
     "test:no-build": "node ../out/Default/gen/for_agents/tests/run-tests.js",
     "test:only": "npm run build && node ../out/Default/gen/for_agents/tests/run-tests.js --test-only",

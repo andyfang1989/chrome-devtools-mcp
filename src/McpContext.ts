@@ -67,7 +67,12 @@ import {
   fetchWithValidatedRedirects,
   validateUrlNotBlocked,
 } from './utils/network.js';
+import {
+  NetworkResourceLoader,
+  type UrlAccessPolicy,
+} from './utils/NetworkResourceLoader.js';
 import {raceWithTimeout} from './utils/raceWithTimeout.js';
+import {TargetInfoReader} from './utils/TargetInfoReader.js';
 import type {TaskQueue, TaskRunner} from './utils/TaskRunner.js';
 import {isAllowedUrl} from './utils/url.js';
 
@@ -184,6 +189,13 @@ export class McpContext implements Context, BrowserlessContext {
   logger: Logger;
 
   #browser?: Browser;
+  readonly #targetInfoReader = new TargetInfoReader(async () => {
+    // @ts-expect-error use existing browser connection (internal Puppeteer API).
+    const connection: Connection = this.browser._connection;
+    const {targetInfos} = await connection.send('Target.getTargets');
+    return targetInfos;
+  });
+
   // Initialization of #browser, settles once its browser-dependent state is
   // ready.
   #browserReady?: Promise<void>;
@@ -229,6 +241,9 @@ export class McpContext implements Context, BrowserlessContext {
   #options: McpContextOptions;
   #heapSnapshotManager: HeapSnapshotManager;
   #roots: Root[] | undefined = undefined;
+  readonly #networkResourceLoader = new NetworkResourceLoader((url, policy) =>
+    this.#loadNetworkResource(url, policy),
+  );
 
   private constructor(
     logger: Logger,
@@ -733,10 +748,7 @@ export class McpContext implements Context, BrowserlessContext {
    */
   async getTargetInfos(): Promise<Map<string, Protocol.Target.TargetInfo>> {
     try {
-      // @ts-expect-error use existing browser connection (internal Puppeteer API).
-      const connection: Connection = this.browser._connection;
-      const {targetInfos} = await connection.send('Target.getTargets');
-      return new Map(targetInfos.map(info => [info.targetId, info]));
+      return await this.#targetInfoReader.read();
     } catch (err) {
       this.logger?.('Failed to fetch target infos', err);
       return new Map();
@@ -1311,10 +1323,11 @@ export class McpContext implements Context, BrowserlessContext {
     return await this.#heapSnapshotManager.getDominatorsOf(filePath, nodeId);
   }
 
-  async #loadNetworkResource(url: URL): Promise<string> {
-    const response = await fetchWithValidatedRedirects(url, {
-      policy: this.#config.resolved,
-    });
+  async #loadNetworkResource(
+    url: URL,
+    policy: UrlAccessPolicy,
+  ): Promise<string> {
+    const response = await fetchWithValidatedRedirects(url, {policy});
     if (!response.ok) {
       throw new Error(
         'Failed to load resource: ' +
@@ -1332,7 +1345,10 @@ export class McpContext implements Context, BrowserlessContext {
     switch (url.protocol) {
       case 'https:':
       case 'http:': {
-        return await this.#loadNetworkResource(url);
+        return await this.#networkResourceLoader.load(
+          url,
+          this.#config.resolved,
+        );
       }
 
       case 'file:': {

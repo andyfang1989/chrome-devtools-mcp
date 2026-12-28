@@ -7,11 +7,7 @@
 import {URLPattern} from '../third_party/cli.js';
 
 import {redactUrlForLogging} from './logger.js';
-
-interface UrlAccessPolicy {
-  blockedUrlPattern?: readonly string[];
-  allowedUrlPattern?: readonly string[];
-}
+import type {UrlAccessPolicy} from './NetworkResourceLoader.js';
 
 const CROSS_ORIGIN_REDIRECT_HEADERS = new Set([
   'accept',

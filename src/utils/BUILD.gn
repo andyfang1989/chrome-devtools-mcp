@@ -12,10 +12,13 @@ for_agents_module("disclaimers") {
 for_agents_module("utils") {
   sources = [
     "IdleTimer.ts",
+    "NetworkResourceLoader.ts",
+    "TargetInfoReader.ts",
     "TaskRunner.ts",
     "WaitForHelper.ts",
     "bytes.ts",
     "check-for-updates.ts",
+    "clickCoordinates.ts",
     "duration.ts",
     "errorHandling.ts",
     "files.ts",

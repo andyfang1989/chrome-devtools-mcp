@@ -6,10 +6,13 @@ import("../../for_agents.gni")
 for_agents_test_module("utils") {
   sources = [
     "IdleTimer.test.ts",
+    "NetworkResourceLoader.test.ts",
+    "TargetInfoReader.test.ts",
     "TaskRunner.test.ts",
     "WaitForHelper.test.ts",
     "bytes.test.ts",
     "check-for-updates.test.ts",
+    "clickCoordinates.test.ts",
     "duration.test.ts",
     "errorHandling.test.ts",
     "files.test.ts",
