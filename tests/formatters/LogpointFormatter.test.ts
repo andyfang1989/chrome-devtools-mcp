@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 
 import {LogpointFormatter} from '../../src/formatters/LogpointFormatter.js';
@@ -22,6 +23,27 @@ describe('LogpointFormatter', () => {
   }
 
   formatterTest('formats an empty logpoint list', []);
+
+  it('shows the latest expression when editing a mapped logpoint', () => {
+    const point: Logpoint = {
+      url: 'webpack:///src/order.ts',
+      lineNumber: 12,
+      expression: 'order.id',
+      sourceMapped: true,
+      generatedLocations: [
+        {url: 'https://example.com/app.js', lineNumber: 32, columnNumber: 8},
+      ],
+    };
+    const first = new LogpointFormatter([point]);
+    const edited = new LogpointFormatter([
+      {...point, expression: 'order.total'},
+    ]);
+    assert.match(first.toString(), /logging `order\.id`/);
+    assert.equal(
+      edited.toString(),
+      first.toString().replace('order.id', 'order.total'),
+    );
+  });
 
   formatterTest('formats bound, source-mapped and unbound logpoints', [
     {
