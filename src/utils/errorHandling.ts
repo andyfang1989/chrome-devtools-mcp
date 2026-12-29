@@ -173,6 +173,49 @@ export function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/** At most this many `Caused by:` lines, so a deep chain can't run away. */
+const MAX_CAUSE_LINES = 3;
+
+/**
+ * A single, human-readable string for the whole failure: the primary message
+ * followed by any distinct causes as `Caused by:` lines. Duplicate and
+ * already-included messages are dropped (so a wrapper that repeats its cause,
+ * or an AggregateError of identical failures, collapses to one line), and the
+ * tail is capped. Use this for error output shown to a caller; use
+ * getErrorMessage for a terse single-line summary.
+ */
+export function formatError(err: unknown): string {
+  const chain: unknown[] = [];
+  collectErrorChain(err, new Set<object>(), chain);
+
+  const messages: string[] = [];
+  for (const node of chain) {
+    const message = messageOf(node);
+    if (message === undefined) {
+      continue;
+    }
+    // Skip anything an already-kept line already contains.
+    if (messages.some(kept => kept.includes(message))) {
+      continue;
+    }
+    messages.push(message);
+  }
+
+  if (messages.length === 0) {
+    return getErrorMessage(err);
+  }
+
+  const [summary, ...causes] = messages;
+  if (causes.length === 0) {
+    return summary;
+  }
+  const tail = causes
+    .slice(0, MAX_CAUSE_LINES)
+    .map(cause => `Caused by: ${cause}`)
+    .join('\n');
+  return `${summary}\n${tail}`;
+}
+
 export function setupUnhandledRejectionHandler(onCrash: () => void): void {
   process.on('unhandledRejection', (reason, promise) => {
     logger?.('Unhandled promise rejection:', promise, reason);

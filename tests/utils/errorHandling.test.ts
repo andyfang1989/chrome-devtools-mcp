@@ -12,6 +12,7 @@ import sinon from 'sinon';
 
 import {
   devToolsActivePortPermissionError,
+  formatError,
   getErrorMessage,
   setupUnhandledRejectionHandler,
   toError,
@@ -97,6 +98,55 @@ describe('error normalization', () => {
     a.cause = b;
     b.cause = a;
     assert.strictEqual(getErrorMessage(a), 'first');
+  });
+});
+
+describe('formatError', () => {
+  it('returns a lone message unchanged', () => {
+    assert.strictEqual(
+      formatError(new Error('Navigation failed')),
+      'Navigation failed',
+    );
+  });
+
+  it('keeps the headline and its distinct cause', () => {
+    const err = new Error('Could not take screenshot', {
+      cause: new Error('Node is detached from document'),
+    });
+    assert.strictEqual(
+      formatError(err),
+      'Could not take screenshot\nCaused by: Node is detached from document',
+    );
+  });
+
+  it('drops a cause already covered by the headline', () => {
+    const err = new Error('Boom', {cause: new Error('Boom')});
+    assert.strictEqual(formatError(err), 'Boom');
+  });
+
+  it('collapses an AggregateError of identical failures to one line', () => {
+    const aggregate = new AggregateError(
+      [new Error('connect ECONNREFUSED'), new Error('connect ECONNREFUSED')],
+      'Could not connect to Chrome',
+    );
+    assert.strictEqual(
+      formatError(aggregate),
+      'Could not connect to Chrome\nCaused by: connect ECONNREFUSED',
+    );
+  });
+
+  it('caps the number of cause lines', () => {
+    const err = new Error('top', {
+      cause: new Error('c1', {
+        cause: new Error('c2', {
+          cause: new Error('c3', {cause: new Error('c4')}),
+        }),
+      }),
+    });
+    assert.strictEqual(
+      formatError(err),
+      'top\nCaused by: c1\nCaused by: c2\nCaused by: c3',
+    );
   });
 });
 
