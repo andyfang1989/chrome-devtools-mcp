@@ -29,6 +29,7 @@ for_agents_module("utils") {
     "raceWithSignal.ts",
     "raceWithTimeout.ts",
     "resourceType.ts",
+    "screenshotQuality.ts",
     "text.ts",
     "timeout.ts",
     "url.ts",

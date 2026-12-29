@@ -9,6 +9,9 @@
   },
   "main": "./out/Default/gen/src/index.js",
   "scripts": {
+    "practice": "node --import ./tests/setup.ts --import ./scripts/practice.ts --test tests/utils/screenshotQuality.test.ts tests/utils/network.test.ts tests/utils/bytes.test.ts tests/formatters/LogpointFormatter.test.ts",
+    "practice:format": "prettier --check src/utils/screenshotQuality.ts src/utils/network.ts src/utils/bytes.ts src/formatters/LogpointFormatter.ts tests/utils/screenshotQuality.test.ts tests/utils/network.test.ts tests/utils/bytes.test.ts tests/formatters/LogpointFormatter.test.ts",
+    "practice:types": "node scripts/practiceTypes.ts src/utils/screenshotQuality.ts src/utils/network.ts src/utils/bytes.ts src/formatters/LogpointFormatter.ts tests/utils/screenshotQuality.test.ts tests/utils/network.test.ts tests/utils/bytes.test.ts tests/formatters/LogpointFormatter.test.ts",
     "build": "autoninja -C ../out/Default for_agents",
     "build:release": "gn gen ../out/Release --args=is_debug=false && autoninja -C ../out/Release for_agents",
     "typecheck": "autoninja -C ../out/Default for_agents",

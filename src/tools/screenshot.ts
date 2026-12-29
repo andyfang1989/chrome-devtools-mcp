@@ -12,6 +12,7 @@ import type {
   ScreenshotClip,
 } from '../third_party/browser.js';
 import {zod} from '../third_party/index.js';
+import {screenshotQualitySchema} from '../utils/screenshotQuality.js';
 
 import {ToolCategory} from './categories.js';
 import {definePageTool, type PageToolFactory} from './ToolDefinition.js';
@@ -166,14 +167,7 @@ export const screenshot: PageToolFactory = definePageTool(
           .describe(
             `Type of format to save the screenshot as. Default is "${defaultFormat}"`,
           ),
-        quality: zod
-          .number()
-          .min(0)
-          .max(100)
-          .optional()
-          .describe(
-            'Compression quality for JPEG and WebP formats (0-100). Higher values mean better quality but larger file sizes. Ignored for PNG format.',
-          ),
+        quality: screenshotQualitySchema,
         uid: zod
           .string()
           .optional()
