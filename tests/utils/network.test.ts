@@ -154,6 +154,49 @@ describe('fetchWithValidatedRedirects', () => {
     sinon.assert.calledOnceWithExactly(cancel);
   });
 
+  it('reports a missing Location before a slow cancellation hits the caller deadline', async () => {
+    const response = new Response('body', {status: 302});
+    assert.ok(response.body);
+    const cleanup = Promise.withResolvers<void>();
+    const cancel = sinon.stub(response.body, 'cancel').returns(cleanup.promise);
+    const fetch = sinon.stub(globalThis, 'fetch').resolves(response);
+
+    const load = fetchWithValidatedRedirects(
+      new URL('https://example.com/app.js.map'),
+      {policy: {}},
+    );
+    const deadline = new Promise<void>(resolve => setImmediate(resolve));
+    try {
+      await assert.rejects(
+        Promise.race([load, deadline]),
+        /Redirect has no Location header/,
+      );
+      sinon.assert.calledOnceWithExactly(cancel);
+      sinon.assert.calledOnce(fetch);
+    } finally {
+      cleanup.resolve();
+    }
+  });
+
+  it('propagates a cleanup failure before following a valid redirect', async () => {
+    const response = new Response('body', {
+      status: 307,
+      headers: {location: '/next'},
+    });
+    assert.ok(response.body);
+    const failure = new Error('Stream closed');
+    sinon.stub(response.body, 'cancel').rejects(failure);
+    const fetch = sinon.stub(globalThis, 'fetch').resolves(response);
+
+    await assert.rejects(
+      fetchWithValidatedRedirects(new URL('https://example.com/start'), {
+        policy: {},
+      }),
+      reason => reason === failure,
+    );
+    sinon.assert.calledOnce(fetch);
+  });
+
   it('bounds redirect loops and cancels the last response body', async () => {
     const responses: Response[] = [];
     const fetch = sinon.stub(globalThis, 'fetch').callsFake(async () => {
