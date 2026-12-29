@@ -12,8 +12,10 @@ import sinon from 'sinon';
 
 import {
   devToolsActivePortPermissionError,
+  formatError,
   getErrorMessage,
   setupUnhandledRejectionHandler,
+  toError,
 } from '../../src/utils/errorHandling.js';
 
 describe('getErrorMessage', () => {
@@ -23,6 +25,128 @@ describe('getErrorMessage', () => {
 
   it('converts non-Error values to strings', () => {
     assert.strictEqual(getErrorMessage('string error'), 'string error');
+  });
+});
+
+describe('error normalization', () => {
+  it('keeps a typed failure intact', () => {
+    const failure = new TypeError('Invalid argument');
+    assert.strictEqual(toError(failure), failure);
+    assert.strictEqual(getErrorMessage(failure), 'Invalid argument');
+  });
+
+  it('recovers a diagnostic from nested empty wrappers', () => {
+    const failure = new Error('Connection refused');
+    const wrapped = new Error('', {cause: new Error('', {cause: failure})});
+    assert.strictEqual(toError(wrapped), failure);
+    assert.strictEqual(getErrorMessage(wrapped), 'Connection refused');
+  });
+
+  it('handles circular causes with no message', () => {
+    const error = new Error();
+    error.cause = new Error('', {cause: error});
+    assert.strictEqual(toError(error), error);
+    assert.strictEqual(getErrorMessage(error), '');
+  });
+
+  it('preserves the text of primitive rejections', () => {
+    for (const value of [0, false, null, undefined, 'failed']) {
+      assert.strictEqual(toError(value).message, String(value));
+      assert.strictEqual(getErrorMessage(value), String(value));
+    }
+  });
+
+  it('surfaces the outermost explanation when several layers have one', () => {
+    const wrapped = new Error('Could not take screenshot', {
+      cause: new Error('Node is detached from document'),
+    });
+    assert.strictEqual(getErrorMessage(wrapped), 'Could not take screenshot');
+    assert.strictEqual(toError(wrapped), wrapped);
+  });
+
+  it('recovers the message held in an AggregateError', () => {
+    const inner = new Error('connect ECONNREFUSED 127.0.0.1:9222');
+    const aggregate = new AggregateError([inner], '');
+    assert.strictEqual(
+      getErrorMessage(aggregate),
+      'connect ECONNREFUSED 127.0.0.1:9222',
+    );
+    assert.strictEqual(toError(aggregate), inner);
+  });
+
+  it('recovers a message from a non-Error cause', () => {
+    assert.strictEqual(
+      getErrorMessage(new Error('', {cause: 'Connection refused'})),
+      'Connection refused',
+    );
+    assert.strictEqual(
+      getErrorMessage(
+        new Error('', {cause: {message: 'Target closed', code: 'ERR'}}),
+      ),
+      'Target closed',
+    );
+  });
+
+  it('recovers a message nested under an error wrapper property', () => {
+    const wrapped = new Error('', {cause: {error: new Error('ENOENT')}});
+    assert.strictEqual(getErrorMessage(wrapped), 'ENOENT');
+  });
+
+  it('terminates on circular chains that do carry a message', () => {
+    const a = new Error('first');
+    const b = new Error('second');
+    a.cause = b;
+    b.cause = a;
+    assert.strictEqual(getErrorMessage(a), 'first');
+  });
+});
+
+describe('formatError', () => {
+  it('returns a lone message unchanged', () => {
+    assert.strictEqual(
+      formatError(new Error('Navigation failed')),
+      'Navigation failed',
+    );
+  });
+
+  it('keeps the headline and its distinct cause', () => {
+    const err = new Error('Could not take screenshot', {
+      cause: new Error('Node is detached from document'),
+    });
+    assert.strictEqual(
+      formatError(err),
+      'Could not take screenshot\nCaused by: Node is detached from document',
+    );
+  });
+
+  it('drops a cause already covered by the headline', () => {
+    const err = new Error('Boom', {cause: new Error('Boom')});
+    assert.strictEqual(formatError(err), 'Boom');
+  });
+
+  it('collapses an AggregateError of identical failures to one line', () => {
+    const aggregate = new AggregateError(
+      [new Error('connect ECONNREFUSED'), new Error('connect ECONNREFUSED')],
+      'Could not connect to Chrome',
+    );
+    assert.strictEqual(
+      formatError(aggregate),
+      'Could not connect to Chrome\nCaused by: connect ECONNREFUSED',
+    );
+  });
+
+  it('caps the number of cause lines', () => {
+    const err = new Error('top', {
+      cause: new Error('c1', {
+        cause: new Error('c2', {
+          cause: new Error('c3', {cause: new Error('c4')}),
+        }),
+      }),
+    });
+    assert.strictEqual(
+      formatError(err),
+      'top\nCaused by: c1\nCaused by: c2\nCaused by: c3',
+    );
   });
 });
 
