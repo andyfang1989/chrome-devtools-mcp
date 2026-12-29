@@ -18,4 +18,30 @@ describe('ExtensionInventory', () => {
     assert.equal(await inventory.get('a'), extension);
     assert.equal(await inventory.get('unknown'), undefined);
   });
+
+  it('reuses a listing without sharing the returned map', async () => {
+    let reads = 0;
+    const inventory = new ExtensionInventory(async () => {
+      reads++;
+      return new Map([['a', {name: 'Inspector'}]]);
+    });
+
+    const first = await inventory.list();
+    first.clear();
+    assert.deepEqual([...(await inventory.list()).keys()], ['a']);
+    assert.equal(reads, 1);
+  });
+
+  it('retries a failed enumeration', async () => {
+    let attempts = 0;
+    const inventory = new ExtensionInventory(async () => {
+      if (++attempts === 1) {
+        throw new Error('Browser disconnected');
+      }
+      return new Map([['b', {name: 'Tools'}]]);
+    });
+
+    await assert.rejects(inventory.list(), /Browser disconnected/);
+    assert.ok((await inventory.list()).has('b'));
+  });
 });
