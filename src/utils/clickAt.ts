@@ -13,5 +13,16 @@ export async function dispatchClick(
   page: ClickTarget,
   {x, y, dblClick}: {x: number; y: number; dblClick?: boolean},
 ): Promise<void> {
+  if (x < 0 || y < 0) {
+    throw new Error(
+      `Click coordinates must be non-negative, got (${x}, ${y}).`,
+    );
+  }
+  const viewport = page.viewport();
+  if (viewport && (x > viewport.width || y > viewport.height)) {
+    throw new Error(
+      `Click at (${x}, ${y}) is outside the ${viewport.width}x${viewport.height} viewport.`,
+    );
+  }
   await page.mouse.click(x, y, {count: dblClick ? 2 : 1});
 }
