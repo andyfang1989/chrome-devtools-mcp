@@ -6,7 +6,7 @@ import {zod} from '../third_party/index.js';
 
 export const screenshotQualitySchema: zod.ZodOptional<zod.ZodNumber> = zod
   .number()
-  .positive()
+  .min(0)
   .max(100)
   // Keep the JSON schema numeric for clients generated from the tool definition.
   .refine(Number.isInteger, 'Screenshot quality must be a whole number.')
