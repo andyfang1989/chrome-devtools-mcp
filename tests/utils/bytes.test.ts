@@ -114,6 +114,22 @@ describe('byteSizeRangeSchema', () => {
     }
   });
 
+  it('parses a fractional range across decimal and binary units', () => {
+    const schema = byteSizeRangeSchema('Self size');
+    assert.deepStrictEqual(schema.parse(' 1.5 KB - 2 KiB '), {
+      min: 1500,
+      max: 2048,
+    });
+  });
+
+  it('accepts equivalent inclusive endpoints in different units', () => {
+    const schema = byteSizeRangeSchema('Retained size');
+    assert.deepStrictEqual(schema.parse('1024B-1KiB'), {
+      min: 1024,
+      max: 1024,
+    });
+  });
+
   it('fails for invalid byte-size range string', () => {
     const schema = byteSizeRangeSchema('test');
     const result = schema.safeParse('2MB-1MB');
