@@ -17,6 +17,7 @@ import {
   LogpointError,
   type LogpointOptions,
 } from './utils/logpoint.js';
+import {resolveScriptUrls} from './utils/resolveScriptUrls.js';
 
 type Universe = DevTools.Foundation.Universe.Universe;
 type Breakpoint = DevTools.BreakpointManager.Breakpoint;
@@ -123,11 +124,18 @@ export class LogpointManager {
     for (const options of desired) {
       validateExpression(options.expression);
     }
+    const sources = await resolveScriptUrls(
+      desired.map(options => options.url),
+      async url => {
+        const uiSourceCode = await this.#findUISourceCode(url);
+        return {uiSourceCode, matchedUrl: uiSourceCode.url()};
+      },
+    );
     const resolved = new Map<string, ResolvedLogpoint>();
-    for (const options of desired) {
-      const uiSourceCode = await this.#findUISourceCode(options.url);
+    for (const [index, options] of desired.entries()) {
+      const {uiSourceCode, matchedUrl} = sources[index];
       const key = locationKey(
-        uiSourceCode.url(),
+        matchedUrl,
         options.lineNumber,
         options.columnNumber,
       );

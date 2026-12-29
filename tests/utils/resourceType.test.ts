@@ -7,8 +7,20 @@
 import assert from 'node:assert';
 import {describe, it} from 'node:test';
 
+import type {ResourceType} from '../../src/third_party/browser.js';
 import {getFilterableResourceType} from '../../src/utils/resourceType.js';
-import {getMockRequest} from '../utils.js';
+
+function getMockRequest(options: {
+  resourceType: ResourceType;
+  method?: string;
+  headers?: Record<string, string>;
+}) {
+  return {
+    resourceType: () => options.resourceType,
+    method: () => options.method ?? 'GET',
+    headers: () => options.headers ?? {},
+  };
+}
 
 describe('getFilterableResourceType', () => {
   it('keeps the type Chrome reported', () => {

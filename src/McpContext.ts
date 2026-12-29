@@ -57,6 +57,7 @@ import {
   type SupportedExtensions,
 } from './tools/ToolDefinition.js';
 import type {Logger} from './types.js';
+import {ExtensionInventory} from './utils/ExtensionInventory.js';
 import {
   fileUrlToPathWithPosixFallback,
   getTempFilePath,
@@ -183,6 +184,9 @@ function raceExtensionOperation<T>(
 export class McpContext implements Context, BrowserlessContext {
   logger: Logger;
 
+  readonly #extensions = new ExtensionInventory<Extension>(() =>
+    this.browser.extensions(),
+  );
   #browser?: Browser;
   // Initialization of #browser, settles once its browser-dependent state is
   // ready.
@@ -1181,8 +1185,7 @@ export class McpContext implements Context, BrowserlessContext {
   }
 
   async triggerExtensionAction(id: string): Promise<void> {
-    const extensions = await this.browser.extensions();
-    const extension = extensions.get(id);
+    const extension = await this.#extensions.get(id);
     if (!extension) {
       throw new Error(`Extension with ID ${id} not found.`);
     }
@@ -1191,12 +1194,11 @@ export class McpContext implements Context, BrowserlessContext {
   }
 
   listExtensions(): Promise<Map<string, Extension>> {
-    return this.browser.extensions();
+    return this.#extensions.list();
   }
 
-  async getExtension(id: string): Promise<Extension | undefined> {
-    const pptrExtensions = await this.browser.extensions();
-    return pptrExtensions.get(id);
+  getExtension(id: string): Promise<Extension | undefined> {
+    return this.#extensions.get(id);
   }
 
   async getHeapSnapshotAggregates(
