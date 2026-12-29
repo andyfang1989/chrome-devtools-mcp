@@ -21,9 +21,12 @@ export function getFilterableResourceType(
   request: FilterableRequest,
 ): ResourceType {
   const type = request.resourceType();
-  if (type !== 'other') {
-    return type;
-  }
+  return type === 'other' ? (inferResourceType(request) ?? type) : type;
+}
+
+function inferResourceType(
+  request: FilterableRequest,
+): ResourceType | undefined {
   const headers = request.headers();
   if (
     request.method() === 'OPTIONS' &&
@@ -31,8 +34,9 @@ export function getFilterableResourceType(
   ) {
     return 'preflight';
   }
-  if (/^prefetch\b/i.test(headers['sec-purpose'] ?? '')) {
+  const purpose = headers['sec-purpose']?.toLowerCase();
+  if (purpose === 'prefetch') {
     return 'prefetch';
   }
-  return type;
+  return undefined;
 }

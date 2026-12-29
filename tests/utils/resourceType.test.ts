@@ -56,6 +56,22 @@ describe('getFilterableResourceType', () => {
     assert.strictEqual(getFilterableResourceType(request), 'prefetch');
   });
 
+  it('recognises a mixed-case prefetch purpose', () => {
+    const request = getMockRequest({
+      resourceType: 'other',
+      headers: {'sec-purpose': 'Prefetch'},
+    });
+    assert.strictEqual(getFilterableResourceType(request), 'prefetch');
+  });
+
+  it('prefers an explicit browser type over a header hint', () => {
+    const request = getMockRequest({
+      resourceType: 'fetch',
+      headers: {'sec-purpose': 'prefetch'},
+    });
+    assert.strictEqual(getFilterableResourceType(request), 'fetch');
+  });
+
   it('keeps an unrelated other request as other', () => {
     const request = getMockRequest({resourceType: 'other', headers: {}});
     assert.strictEqual(getFilterableResourceType(request), 'other');
