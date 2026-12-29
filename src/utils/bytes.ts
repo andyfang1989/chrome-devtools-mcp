@@ -76,6 +76,10 @@ export interface ByteSizeRange {
   max?: number;
 }
 
+function parseOptionalBound(text: string): number | undefined {
+  return (text && parseByteSize(text)) || undefined;
+}
+
 /**
  * Parses an inclusive byte-size range (e.g. "1MB", "1MB-2MB", "-1MB", "1MB-").
  */
@@ -92,22 +96,15 @@ export function parseByteSizeRange(value: string): ByteSizeRange {
     );
   }
 
-  const minValue = parts[0];
-  const maxValue = parts[1];
-  if (minValue === undefined || maxValue === undefined) {
-    throw new Error(`Invalid byte size range: "${value}"`);
-  }
-
-  const minText = minValue.trim();
-  const maxText = maxValue.trim();
+  const [minText = '', maxText = ''] = parts.map(part => part.trim());
   if (minText === '' && maxText === '') {
     throw new Error(
       `Invalid byte size range: "${value}". At least one bound is required.`,
     );
   }
 
-  const min = minText === '' ? 0 : parseByteSize(minText);
-  const max = maxText === '' ? undefined : parseByteSize(maxText);
+  const min = parseOptionalBound(minText) ?? 0;
+  const max = parseOptionalBound(maxText);
   if (max !== undefined && min > max) {
     throw new Error(
       `Invalid byte size range: "${value}". The lower bound must not exceed the upper bound.`,
