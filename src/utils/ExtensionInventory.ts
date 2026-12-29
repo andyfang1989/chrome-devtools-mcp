@@ -4,16 +4,21 @@
 
 export class ExtensionInventory<T> {
   readonly #read: () => Promise<Map<string, T>>;
+  #snapshot?: ReadonlyMap<string, T>;
 
   constructor(read: () => Promise<Map<string, T>>) {
     this.#read = read;
   }
 
-  list(): Promise<Map<string, T>> {
-    return this.#read();
+  async list(): Promise<Map<string, T>> {
+    if (!this.#snapshot) {
+      this.#snapshot = new Map(await this.#read());
+    }
+    return new Map(this.#snapshot);
   }
 
   async get(id: string): Promise<T | undefined> {
-    return (await this.list()).get(id);
+    // Actions need the current browser handle for this ID.
+    return (await this.#read()).get(id);
   }
 }
