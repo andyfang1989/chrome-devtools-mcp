@@ -1294,6 +1294,22 @@ describe('McpResponse network pagination', () => {
     });
   });
 
+  // Finding 2: an empty result list is a valid first page, not an error. It
+  // must not emit the "Invalid page number" warning or report "Page 1 of 0".
+  it('reports a valid first page for an empty request list', async () => {
+    await withMcpContext(async (response, context) => {
+      context.getSelectedMcpPage().getNetworkRequests = () => [];
+      response.setIncludeNetworkRequests(true);
+      const {content} = await response.handle(context);
+      const text = getTextContent(content[0]);
+      assert.ok(
+        !text.includes('Invalid page number provided'),
+        'empty list must not be reported as an invalid page',
+      );
+      assert.ok(text.includes('Showing 0-0 of 0 (Page 1 of 1).'));
+    });
+  });
+
   it('handles invalid page number by showing first page', async t => {
     await withMcpContext(async (response, context) => {
       const requests = Array.from({length: 5}, () => getMockRequest());
