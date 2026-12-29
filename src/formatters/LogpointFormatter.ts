@@ -23,6 +23,32 @@ function formatLocation(
   return `${url}:${lineNumber}${columnNumber === undefined ? '' : `:${columnNumber}`}`;
 }
 
+// A source position can expand to many generated locations in a bundle.
+const mappedLocations = new Map<string, string>();
+
+function formatMappedLocations(logpoint: StructuredLogpoint): string {
+  const key = JSON.stringify([
+    logpoint.url,
+    logpoint.lineNumber,
+    logpoint.columnNumber,
+  ]);
+  const cached = mappedLocations.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const locations = logpoint.generatedLocations
+    .map(generated =>
+      formatLocation(
+        generated.url,
+        generated.lineNumber,
+        generated.columnNumber,
+      ),
+    )
+    .join(', ');
+  mappedLocations.set(key, locations);
+  return locations;
+}
+
 function formatLogpoint(logpoint: StructuredLogpoint): string {
   const location = formatLocation(
     logpoint.url,
@@ -33,15 +59,7 @@ function formatLogpoint(logpoint: StructuredLogpoint): string {
   if (logpoint.generatedLocations.length === 0) {
     status = 'not bound (no parsed script contains the location)';
   } else if (logpoint.sourceMapped) {
-    status = `bound via source map at ${logpoint.generatedLocations
-      .map(generated => {
-        return formatLocation(
-          generated.url,
-          generated.lineNumber,
-          generated.columnNumber,
-        );
-      })
-      .join(', ')}`;
+    status = `bound via source map at ${formatMappedLocations(logpoint)}`;
   } else {
     status = 'bound';
   }
