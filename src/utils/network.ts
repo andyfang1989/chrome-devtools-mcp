@@ -93,7 +93,9 @@ export async function fetchWithValidatedRedirects(
       return response;
     }
     const location = response.headers.get('location');
-    await response.body?.cancel();
+    // Resolve the redirect before waiting for the old stream to close.
+    // A slow cancellation can otherwise mask a bad Location until timeout.
+    const cleanup = response.body?.cancel();
     if (!location) {
       throw new Error(
         'Redirect has no Location header: ' +
@@ -106,6 +108,7 @@ export async function fetchWithValidatedRedirects(
       );
     }
     const nextUrl = new URL(location, currentUrl);
+    await cleanup;
     if (headers) {
       headers = getRedirectHeaders(currentUrl, nextUrl, headers);
     }
