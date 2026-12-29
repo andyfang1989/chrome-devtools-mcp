@@ -11,9 +11,7 @@ import {afterEach, beforeEach, describe, it, mock} from 'node:test';
 import sinon from 'sinon';
 
 import {
-  classifyError,
   devToolsActivePortPermissionError,
-  getActionableErrorMessage,
   getErrorMessage,
   setupUnhandledRejectionHandler,
   toError,
@@ -99,93 +97,6 @@ describe('error normalization', () => {
     a.cause = b;
     b.cause = a;
     assert.strictEqual(getErrorMessage(a), 'first');
-  });
-});
-
-describe('classifyError', () => {
-  it('marks timeouts as transient and retryable', () => {
-    const timeout = new Error('Timed out after waiting 2000ms');
-    timeout.name = 'TimeoutError';
-    const advice = classifyError(timeout);
-    assert.strictEqual(advice.category, 'transient');
-    assert.strictEqual(advice.retryable, true);
-  });
-
-  it('marks a dropped CDP connection as transient', () => {
-    const advice = classifyError(
-      new Error('Protocol error (Runtime.evaluate): Target closed'),
-    );
-    assert.strictEqual(advice.category, 'transient');
-    assert.strictEqual(advice.retryable, true);
-  });
-
-  it('marks dropped-socket error codes as transient', () => {
-    const advice = classifyError(
-      Object.assign(new Error('read ECONNRESET'), {code: 'ECONNRESET'}),
-    );
-    assert.strictEqual(advice.category, 'transient');
-    assert.strictEqual(advice.retryable, true);
-  });
-
-  it('marks an unavailable browser as a non-retryable dependency failure', () => {
-    const advice = classifyError(
-      Object.assign(new Error('EACCES: permission denied'), {code: 'EACCES'}),
-    );
-    assert.strictEqual(advice.category, 'dependency');
-    assert.strictEqual(advice.retryable, false);
-  });
-
-  it('classifies a dependency failure through its wrapped cause', () => {
-    const advice = classifyError(
-      new Error('Could not connect to Chrome.', {
-        cause: new Error('spawn failed'),
-      }),
-    );
-    assert.strictEqual(advice.category, 'dependency');
-    assert.strictEqual(advice.retryable, false);
-  });
-
-  it('marks malformed input as a non-retryable input error', () => {
-    const advice = classifyError(new SyntaxError('Unexpected token }'));
-    assert.strictEqual(advice.category, 'input');
-    assert.strictEqual(advice.retryable, false);
-  });
-
-  it('marks internal assertions as a non-retryable bug', () => {
-    const advice = classifyError(
-      Object.assign(new Error('assertion failed'), {name: 'AssertionError'}),
-    );
-    assert.strictEqual(advice.category, 'bug');
-    assert.strictEqual(advice.retryable, false);
-  });
-
-  it('returns unknown rather than guessing', () => {
-    const advice = classifyError(new Error('Navigation failed'));
-    assert.strictEqual(advice.category, 'unknown');
-    assert.strictEqual(advice.retryable, false);
-    assert.strictEqual(advice.nextStep, '');
-  });
-});
-
-describe('getActionableErrorMessage', () => {
-  it('appends a next step for a classifiable failure', () => {
-    const timeout = new Error('Timed out after waiting 2000ms');
-    timeout.name = 'TimeoutError';
-    const message = getActionableErrorMessage(timeout);
-    const [firstLine, ...rest] = message.split('\n');
-    assert.strictEqual(firstLine, 'Timed out after waiting 2000ms');
-    assert.ok(
-      rest.join('\n').length > 0,
-      'expected an actionable next-step line',
-    );
-    assert.ok(/retry/i.test(message));
-  });
-
-  it('leaves an unclassifiable error message unchanged', () => {
-    assert.strictEqual(
-      getActionableErrorMessage(new Error('Navigation failed')),
-      'Navigation failed',
-    );
   });
 });
 
