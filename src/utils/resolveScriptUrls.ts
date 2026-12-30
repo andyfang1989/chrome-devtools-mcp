@@ -19,10 +19,17 @@ export async function resolveScriptUrls<T>(
     return request;
   });
 
-  // Keep both matches and diagnostics in the order the user supplied.
+  // Wait for every lookup so one URL's failure can't leave another's
+  // rejection unhandled. Report the first failure in the order the user
+  // supplied, and since this runs before any breakpoint changes, a failure
+  // leaves existing breakpoints untouched.
+  const settled = await Promise.allSettled(requests);
   const sources: T[] = [];
-  for (const request of requests) {
-    sources.push(await request);
+  for (const result of settled) {
+    if (result.status === 'rejected') {
+      throw result.reason;
+    }
+    sources.push(result.value);
   }
   return sources;
 }
