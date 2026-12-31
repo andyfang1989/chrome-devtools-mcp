@@ -6,9 +6,5 @@
 export function collectPreservedData<T>(
   navigations: readonly (readonly T[])[],
 ): T[] {
-  const data: T[] = [];
-  for (let index = navigations.length - 1; index >= 0; index--) {
-    data.push(...navigations[index]);
-  }
-  return data;
+  return navigations.flat().reverse();
 }

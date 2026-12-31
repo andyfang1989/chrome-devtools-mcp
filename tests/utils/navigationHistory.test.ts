@@ -20,4 +20,22 @@ describe('collectPreservedData', () => {
       second,
     ]);
   });
+
+  it('keeps earlier events across empty navigations', () => {
+    const history = [[], [3], [], [2], [1]];
+    assert.deepEqual(collectPreservedData(history), [1, 2, 3]);
+  });
+
+  it('lets callers consume the result without mutating the history', () => {
+    const history = [
+      [3, 4],
+      [1, 2],
+    ];
+    const events = collectPreservedData(history);
+    events.pop();
+    assert.deepEqual(history, [
+      [3, 4],
+      [1, 2],
+    ]);
+  });
 });
