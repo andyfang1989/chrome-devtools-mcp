@@ -5,7 +5,6 @@
 interface Viewport {
   width: number;
   height: number;
-  deviceScaleFactor?: number;
 }
 
 interface ClickTarget {
@@ -26,25 +25,23 @@ export async function dispatchClick(
     );
   }
 
-  // Native Chrome windows have no configured Puppeteer viewport.
+  // Native Chrome windows have no configured Puppeteer viewport. The input and
+  // the viewport are both in CSS pixels, so compare them directly. If the probe
+  // fails (e.g. the execution context was torn down mid-navigation) fall back to
+  // the non-negative check and still dispatch, matching the previous behavior.
   const viewport =
     page.viewport() ??
-    (await page.evaluate(() => {
-      const {innerWidth, innerHeight, devicePixelRatio} = window;
-      if (!innerWidth || !innerHeight) {
-        return null;
-      }
-      return {
-        width: innerWidth,
-        height: innerHeight,
-        deviceScaleFactor: devicePixelRatio,
-      };
-    }));
-  if (viewport) {
-    const scale = viewport.deviceScaleFactor || 1;
-    if (x >= viewport.width * scale || y >= viewport.height * scale) {
-      throw new Error(`Click at (${x}, ${y}) is outside the viewport.`);
-    }
+    (await page
+      .evaluate(() => {
+        const {innerWidth, innerHeight} = window;
+        if (!innerWidth || !innerHeight) {
+          return null;
+        }
+        return {width: innerWidth, height: innerHeight};
+      })
+      .catch(() => null));
+  if (viewport && (x >= viewport.width || y >= viewport.height)) {
+    throw new Error(`Click at (${x}, ${y}) is outside the viewport.`);
   }
   await page.mouse.click(x, y, {count: dblClick ? 2 : 1});
 }
