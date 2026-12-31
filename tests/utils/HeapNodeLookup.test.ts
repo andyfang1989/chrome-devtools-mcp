@@ -30,4 +30,29 @@ describe('HeapNodeLookup', () => {
     await assert.rejects(lookup.requireIndex(5), reason => reason === failure);
     assert.equal(await lookup.requireIndex(5), 12);
   });
+
+  it('reuses a node index until another object is inspected', async () => {
+    const calls: number[] = [];
+    const lookup = new HeapNodeLookup({
+      async nodeIndexForId(id) {
+        calls.push(id);
+        return id === 1 ? 0 : 12;
+      },
+    });
+
+    assert.equal(await lookup.requireIndex(1), 0);
+    assert.equal(await lookup.requireIndex(1), 0);
+    assert.equal(await lookup.requireIndex(5), 12);
+    assert.equal(await lookup.requireIndex(1), 0);
+    assert.deepEqual(calls, [1, 5, 1]);
+  });
+
+  it('resolves the same object ID independently in another snapshot', async () => {
+    const first = new HeapNodeLookup({nodeIndexForId: async () => 42});
+    const second = new HeapNodeLookup({nodeIndexForId: async () => 18});
+
+    assert.equal(await first.requireIndex(7), 42);
+    assert.equal(await second.requireIndex(7), 18);
+    assert.equal(await first.requireIndex(7), 42);
+  });
 });
