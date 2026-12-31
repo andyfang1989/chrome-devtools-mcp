@@ -11,11 +11,13 @@ for_agents_module("disclaimers") {
 
 for_agents_module("utils") {
   sources = [
+    "HeapNodeLookup.ts",
     "IdleTimer.ts",
     "TaskRunner.ts",
     "WaitForHelper.ts",
     "bytes.ts",
     "check-for-updates.ts",
+    "clickAt.ts",
     "duration.ts",
     "errorHandling.ts",
     "files.ts",
@@ -23,11 +25,13 @@ for_agents_module("utils") {
     "keyboard.ts",
     "logger.ts",
     "logpoint.ts",
+    "navigationHistory.ts",
     "network.ts",
     "pagination.ts",
     "polyfill.ts",
     "raceWithSignal.ts",
     "raceWithTimeout.ts",
+    "resolveUpstreamUrl.ts",
     "resourceType.ts",
     "text.ts",
     "timeout.ts",

@@ -9,6 +9,10 @@
   },
   "main": "./out/Default/gen/src/index.js",
   "scripts": {
+    "practice": "node --import ./tests/setup.ts --import ./scripts/practice.ts --test tests/utils/clickAt.test.ts tests/utils/resolveUpstreamUrl.test.ts tests/utils/navigationHistory.test.ts tests/utils/HeapNodeLookup.test.ts",
+    "practice:format": "prettier --check src/utils/clickAt.ts src/utils/resolveUpstreamUrl.ts src/utils/navigationHistory.ts src/utils/HeapNodeLookup.ts tests/utils/clickAt.test.ts tests/utils/resolveUpstreamUrl.test.ts tests/utils/navigationHistory.test.ts tests/utils/HeapNodeLookup.test.ts",
+    "practice:types": "node scripts/practiceTypes.ts src/utils/clickAt.ts src/utils/resolveUpstreamUrl.ts src/utils/navigationHistory.ts src/utils/HeapNodeLookup.ts tests/utils/clickAt.test.ts tests/utils/resolveUpstreamUrl.test.ts tests/utils/navigationHistory.test.ts tests/utils/HeapNodeLookup.test.ts",
+    "practice:lookups": "node --import ./scripts/practice.ts scripts/measureNodeLookups.ts",
     "build": "autoninja -C ../out/Default for_agents",
     "build:release": "gn gen ../out/Release --args=is_debug=false && autoninja -C ../out/Release for_agents",
     "typecheck": "autoninja -C ../out/Default for_agents",

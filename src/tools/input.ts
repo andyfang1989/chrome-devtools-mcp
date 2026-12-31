@@ -7,6 +7,7 @@
 import type {ElementHandle, KeyInput} from '../third_party/browser.js';
 import {loadBrowser, zod} from '../third_party/index.js';
 import type {TextSnapshotNode} from '../types.js';
+import {dispatchClick} from '../utils/clickAt.js';
 import {parseKey, throwIfInvalidKey} from '../utils/keyboard.js';
 import {logger} from '../utils/logger.js';
 import {raceWithSignal} from '../utils/raceWithSignal.js';
@@ -219,11 +220,9 @@ export const clickAt: PageToolFactory = definePageTool(() => ({
   verifyFilesSchema: {},
   handler: async (request, response) => {
     const page = request.page;
-    const result = await waitForEventsAfterRawInput(page, async () => {
-      await page.pptrPage.mouse.click(request.params.x, request.params.y, {
-        count: request.params.dblClick ? 2 : 1,
-      });
-    });
+    const result = await waitForEventsAfterRawInput(page, () =>
+      dispatchClick(page.pptrPage, request.params),
+    );
     if (!result) {
       response.appendResponseLine(
         request.params.dblClick

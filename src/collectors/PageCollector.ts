@@ -24,6 +24,7 @@ import {
   type WithSymbolId,
 } from '../utils/id.js';
 import {logger} from '../utils/logger.js';
+import {collectPreservedData} from '../utils/navigationHistory.js';
 
 import {DEFAULT_MAX_NAVIGATION_SAVED} from './constants.js';
 
@@ -189,13 +190,7 @@ export class PageCollector<T> {
       return this.storage[0];
     }
 
-    const data: T[] = [];
-    for (let index = this.maxNavigationSaved; index >= 0; index--) {
-      if (this.storage[index]) {
-        data.push(...this.storage[index]);
-      }
-    }
-    return data;
+    return collectPreservedData(this.storage);
   }
 
   getIdForResource(resource: WithSymbolId<T>): number {

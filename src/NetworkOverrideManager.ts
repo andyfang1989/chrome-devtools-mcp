@@ -11,11 +11,8 @@ import type {HTTPRequest, Page, ResourceType} from './third_party/browser.js';
 import {URLPattern} from './third_party/cli.js';
 import {Mutex} from './third_party/index.js';
 import {logger, redactUrlForLogging} from './utils/logger.js';
-import {
-  fetchWithValidatedRedirects,
-  getRedirectHeaders,
-  validateNetworkUrl,
-} from './utils/network.js';
+import {getRedirectHeaders, validateNetworkUrl} from './utils/network.js';
+import {resolveUpstreamUrl} from './utils/resolveUpstreamUrl.js';
 import {getFilterableResourceType} from './utils/resourceType.js';
 
 interface BaseNetworkOverride {
@@ -490,7 +487,7 @@ export class NetworkOverrideManager {
       new URL(upstreamUrl),
       request.headers(),
     );
-    const response = await fetchWithValidatedRedirects(new URL(upstreamUrl), {
+    const response = await resolveUpstreamUrl(new URL(upstreamUrl), {
       policy: this.config.resolved,
       method,
       headers,
@@ -515,7 +512,7 @@ export class NetworkOverrideManager {
     await request.respond({
       status: response.status,
       headers: responseHeaders,
-      body: new Uint8Array(await response.arrayBuffer()),
+      body: response.body,
     });
   }
 

@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import type {DevTools} from '../third_party/browser.js';
 import {loadBrowser} from '../third_party/index.js';
+import {HeapNodeLookup} from '../utils/HeapNodeLookup.js';
 import {createIdGenerator} from '../utils/id.js';
 import type {TaskQueue, TaskRunner} from '../utils/TaskRunner.js';
 
@@ -89,6 +90,7 @@ function toClassDiff(
 }
 
 export class HeapSnapshot {
+  readonly nodeLookup: HeapNodeLookup;
   proxy: DevTools.HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy;
   worker: DevTools.HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotWorkerProxy;
   // 1-indexed array where index is the class ID.
@@ -104,6 +106,7 @@ export class HeapSnapshot {
     >,
   ) {
     this.proxy = proxy;
+    this.nodeLookup = new HeapNodeLookup(proxy);
     this.worker = worker;
 
     for (const key of Object.keys(aggregates)) {
@@ -314,10 +317,7 @@ export class HeapSnapshotManager {
   ): Promise<DevTools.HeapSnapshotModel.HeapSnapshotModel.ItemsRange> {
     using guard = await this.#scheduleTask(filePath);
     const snapshot = await this.getSnapshot(filePath);
-    const nodeIndex = await snapshot.proxy.nodeIndexForId(nodeId);
-    if (nodeIndex === undefined) {
-      throw new Error(`Node with ID ${nodeId} not found`);
-    }
+    const nodeIndex = await snapshot.nodeLookup.requireIndex(nodeId);
     const provider = snapshot.proxy.createRetainingEdgesProvider(nodeIndex);
     return await provider.serializeItemsRange(0, Infinity);
   }
@@ -328,10 +328,7 @@ export class HeapSnapshotManager {
   ): Promise<DevTools.HeapSnapshotModel.HeapSnapshotModel.ObjectInfo> {
     using guard = await this.#scheduleTask(filePath);
     const snapshot = await this.getSnapshot(filePath);
-    const nodeIndex = await snapshot.proxy.nodeIndexForId(nodeId);
-    if (nodeIndex === undefined) {
-      throw new Error(`Node with ID ${nodeId} not found`);
-    }
+    const nodeIndex = await snapshot.nodeLookup.requireIndex(nodeId);
     return await snapshot.proxy.getObjectInfo(nodeIndex);
   }
 
@@ -352,10 +349,7 @@ export class HeapSnapshotManager {
   ): Promise<DevTools.HeapSnapshotModel.HeapSnapshotModel.RetainingPaths> {
     using guard = await this.#scheduleTask(filePath);
     const snapshot = await this.getSnapshot(filePath);
-    const nodeIndex = await snapshot.proxy.nodeIndexForId(nodeId);
-    if (nodeIndex === undefined) {
-      throw new Error(`Node with ID ${nodeId} not found`);
-    }
+    const nodeIndex = await snapshot.nodeLookup.requireIndex(nodeId);
     return await snapshot.proxy.getRetainingPaths(
       nodeIndex,
       maxDepth,
@@ -370,10 +364,7 @@ export class HeapSnapshotManager {
   ): Promise<DevTools.HeapSnapshotModel.HeapSnapshotModel.DominatorChain> {
     using guard = await this.#scheduleTask(filePath);
     const snapshot = await this.getSnapshot(filePath);
-    const nodeIndex = await snapshot.proxy.nodeIndexForId(nodeId);
-    if (nodeIndex === undefined) {
-      throw new Error(`Node with ID ${nodeId} not found`);
-    }
+    const nodeIndex = await snapshot.nodeLookup.requireIndex(nodeId);
     return await snapshot.proxy.getDominatorsOf(nodeIndex);
   }
 
@@ -384,10 +375,7 @@ export class HeapSnapshotManager {
   ): Promise<DevTools.HeapSnapshotModel.HeapSnapshotModel.ItemsRange> {
     using guard = await this.#scheduleTask(filePath);
     const snapshot = await this.getSnapshot(filePath);
-    const nodeIndex = await snapshot.proxy.nodeIndexForId(nodeId);
-    if (nodeIndex === undefined) {
-      throw new Error(`Node with ID ${nodeId} not found`);
-    }
+    const nodeIndex = await snapshot.nodeLookup.requireIndex(nodeId);
     const provider = snapshot.proxy.createEdgesProvider(nodeIndex, options);
     return await provider.serializeItemsRange(0, Infinity);
   }
