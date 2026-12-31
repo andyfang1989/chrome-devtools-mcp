@@ -29,4 +29,30 @@ describe('resolveUpstreamUrl', () => {
     assert.equal(result.headers.get('content-type'), 'text/javascript');
     assert.deepEqual(result.body, new TextEncoder().encode('ok'));
   });
+
+  it('reports a stalled upstream URL without exposing its query', async () => {
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    const upstream = Promise.withResolvers<Response>();
+    sinon.stub(globalThis, 'fetch').returns(upstream.promise);
+
+    const result = resolveUpstreamUrl(new URL('?token=secret', url), {
+      policy: {},
+    });
+    const failure = assert.rejects(result, {
+      message:
+        'Timed out after 10000ms resolving upstream URL https://cdn.example/app.js?REDACTED',
+    });
+    await clock.tickAsync(10_000);
+    await failure;
+    upstream.reject(new Error('connection closed'));
+  });
+
+  it('preserves the original network error before the deadline', async () => {
+    const error = new TypeError('fetch failed');
+    sinon.stub(globalThis, 'fetch').rejects(error);
+    await assert.rejects(
+      resolveUpstreamUrl(url, {policy: {}}),
+      reason => reason === error,
+    );
+  });
 });
