@@ -212,6 +212,22 @@ export const clickAt: PageToolFactory = definePageTool(() => ({
   schema: {
     x: zod.number().describe('The x coordinate'),
     y: zod.number().describe('The y coordinate'),
+    screenshotWidth: zod
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe(
+        'Width of the full viewport image when x and y are screenshot pixels. Requires screenshotHeight and an emulated viewport.',
+      ),
+    screenshotHeight: zod
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe(
+        'Height of the same image in pixels. Requires screenshotWidth.',
+      ),
     dblClick: dblClickSchema,
     includeSnapshot: includeSnapshotSchema,
   },

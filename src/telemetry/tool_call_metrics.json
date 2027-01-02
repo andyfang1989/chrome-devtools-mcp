@@ -38,6 +38,14 @@
       {
         "name": "page_id",
         "argType": "number"
+      },
+      {
+        "name": "screenshot_width",
+        "argType": "number"
+      },
+      {
+        "name": "screenshot_height",
+        "argType": "number"
       }
     ]
   },
