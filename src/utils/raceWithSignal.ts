@@ -8,24 +8,21 @@ export function raceWithSignal<T>(
   promise: Promise<T>,
   signal: AbortSignal,
 ): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = (): void => {
-      reject(signal.reason);
+  const result = Promise.withResolvers<T>();
+  const onAbort = (): void => result.reject(signal.reason);
+  if (signal.aborted) {
+    onAbort();
+  } else {
+    signal.addEventListener('abort', onAbort, {once: true});
+  }
+
+  function finish<U>(settle: (value: U) => void) {
+    return (value: U): void => {
+      signal.removeEventListener('abort', onAbort);
+      settle(value);
     };
-    if (signal.aborted) {
-      onAbort();
-    } else {
-      signal.addEventListener('abort', onAbort, {once: true});
-    }
-    Promise.resolve(promise).then(
-      value => {
-        signal.removeEventListener('abort', onAbort);
-        resolve(value);
-      },
-      error => {
-        signal.removeEventListener('abort', onAbort);
-        reject(error);
-      },
-    );
-  });
+  }
+
+  Promise.resolve(promise).then(finish(result.resolve), finish(result.reject));
+  return result.promise;
 }

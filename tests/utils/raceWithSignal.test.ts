@@ -30,6 +30,21 @@ describe('raceWithSignal', () => {
     assert.deepStrictEqual(getEventListeners(controller.signal, 'abort'), []);
   });
 
+  it('lets synchronous cancellation win before the result is delivered', async () => {
+    const controller = new AbortController();
+    const result = raceWithSignal(Promise.resolve(42), controller.signal);
+    const reason = new Error('cancelled');
+    controller.abort(reason);
+    await assert.rejects(result, error => error === reason);
+  });
+
+  it('keeps the result when cancellation is queued behind it', async () => {
+    const controller = new AbortController();
+    const result = raceWithSignal(Promise.resolve(42), controller.signal);
+    queueMicrotask(() => controller.abort());
+    assert.equal(await result, 42);
+  });
+
   for (const alreadyAborted of [false, true]) {
     it(`preserves cancellation and observes late rejection (alreadyAborted=${alreadyAborted})`, async () => {
       const controller = new AbortController();
