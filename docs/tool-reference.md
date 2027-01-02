@@ -209,6 +209,8 @@
 - **y** (number) **(required)**: The y coordinate
 - **dblClick** (boolean) _(optional)_: Set to true for double clicks. Default is false.
 - **includeSnapshot** (boolean) _(optional)_: Whether to include a snapshot in the response. Default is false.
+- **screenshotHeight** (integer) _(optional)_: Height of the same image in pixels. Requires screenshotWidth.
+- **screenshotWidth** (integer) _(optional)_: Width of the full viewport image when x and y are screenshot pixels. Requires screenshotHeight.
 
 ---
 
