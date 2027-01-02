@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 
+import sinon from 'sinon';
+
 import {resolveRequestId} from '../../src/utils/requestId.js';
 
 interface Request {
@@ -22,6 +24,22 @@ function createHistory(current: Request[], previous: Request[] = []) {
 }
 
 describe('resolveRequestId', () => {
+  it('scans once for repeated lookups of the selected request', () => {
+    const history = createHistory([{id: 'asset', stableId: 7}]);
+    const find = sinon.spy(history, 'find');
+    assert.equal(resolveRequestId(history, 'asset'), 7);
+    assert.equal(resolveRequestId(history, 'asset'), 7);
+    sinon.assert.calledOnce(find);
+  });
+
+  it('keeps lookups independent across pages', () => {
+    const first = createHistory([{id: 'asset', stableId: 7}]);
+    const second = createHistory([{id: 'asset', stableId: 9}]);
+    assert.equal(resolveRequestId(first, 'asset'), 7);
+    assert.equal(resolveRequestId(second, 'asset'), 9);
+    assert.equal(resolveRequestId(first, 'asset'), 7);
+  });
+
   it('uses the first matching request, including preserved history', () => {
     const history = createHistory(
       [
