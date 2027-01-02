@@ -4,6 +4,9 @@
 
 interface ClickTarget {
   viewport(): {width: number; height: number} | null;
+  evaluate(
+    fn: () => {width: number; height: number},
+  ): Promise<{width: number; height: number}>;
   mouse: {
     click(x: number, y: number, options: {count: number}): Promise<void>;
   };
@@ -27,15 +30,30 @@ export async function dispatchClick(
     if (screenshotWidth === undefined || screenshotHeight === undefined) {
       throw new Error('Provide screenshotWidth and screenshotHeight together.');
     }
-    if (x < 0 || x >= screenshotWidth || y < 0 || y >= screenshotHeight) {
+    if (x < 0 || x > screenshotWidth || y < 0 || y > screenshotHeight) {
       throw new Error(`Point (${x}, ${y}) is outside the screenshot.`);
     }
-    const viewport = page.viewport();
-    if (!viewport || !viewport.width || !viewport.height) {
-      throw new Error('Screenshot coordinates require a configured viewport.');
+    // CSS size of the captured area: the emulated viewport, or the window
+    // itself when nothing is emulated (the same fallback take_screenshot uses).
+    const size =
+      page.viewport() ??
+      (await page.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      })));
+    if (!size.width || !size.height) {
+      throw new Error('Screenshot coordinates require a sized viewport.');
     }
-    x = Math.round((x / screenshotWidth) * viewport.width);
-    y = Math.round((y / screenshotHeight) * viewport.height);
+    // Clamp so a far-edge point stays on the last addressable pixel rather
+    // than rounding to `size.width`/`size.height`, one past the viewport.
+    x = Math.min(
+      size.width - 1,
+      Math.round((x / screenshotWidth) * size.width),
+    );
+    y = Math.min(
+      size.height - 1,
+      Math.round((y / screenshotHeight) * size.height),
+    );
   }
   await page.mouse.click(x, y, {count: dblClick ? 2 : 1});
 }

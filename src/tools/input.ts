@@ -218,7 +218,7 @@ export const clickAt: PageToolFactory = definePageTool(() => ({
       .positive()
       .optional()
       .describe(
-        'Width of the full viewport image when x and y are screenshot pixels. Requires screenshotHeight and an emulated viewport.',
+        'Width of the full viewport image when x and y are screenshot pixels. Requires screenshotHeight.',
       ),
     screenshotHeight: zod
       .number()
