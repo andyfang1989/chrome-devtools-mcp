@@ -4,12 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {pathToFileURL} from 'node:url';
-
 import type {ParsedArguments} from '../config/mcp-options.js';
 import type {Frame, JSHandle, Page, WebWorker} from '../third_party/browser.js';
 import {zod} from '../third_party/index.js';
 import {raceWithSignal} from '../utils/raceWithSignal.js';
+import {resolveScriptSource} from '../utils/resolveScriptSource.js';
 
 import {ToolCategory} from './categories.js';
 import {
@@ -218,35 +217,6 @@ Example with arguments: \`(el) => el.innerText\`
     };
   },
 );
-
-const resolveScriptSource = async (
-  inlineSource: string | undefined,
-  sourcePath: string | undefined,
-  context: Context,
-): Promise<string> => {
-  if (inlineSource !== undefined) {
-    if (sourcePath !== undefined) {
-      throw new Error('Specify exactly one of function or sourcePath.');
-    }
-    return inlineSource;
-  }
-  if (sourcePath === undefined) {
-    throw new Error('Specify exactly one of function or sourcePath.');
-  }
-
-  const resourceUrl = sourcePath.startsWith('file:')
-    ? sourcePath
-    : pathToFileURL(sourcePath).href;
-  try {
-    return await context.loadResource(resourceUrl);
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `Unable to read script source from ${sourcePath}: ${errorMessage}`,
-      {cause: error},
-    );
-  }
-};
 
 const evaluate = async (
   evaluatable: Evaluatable,

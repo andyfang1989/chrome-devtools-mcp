@@ -67,6 +67,7 @@ import type {
 import {getErrorMessage} from './utils/errorHandling.js';
 import {logger} from './utils/logger.js';
 import type {Logpoint, LogpointOptions} from './utils/logpoint.js';
+import {resolveRequestId} from './utils/requestId.js';
 import {
   getNetworkMultiplierFromString,
   WaitForHelper,
@@ -765,15 +766,11 @@ export class McpPage implements ContextPage {
       logger?.('no network request');
       return;
     }
-    const request = this.networkCollector.find(request => {
-      // @ts-expect-error id is internal.
-      return request.id === cdpRequestId;
-    });
-    if (!request) {
+    const id = resolveRequestId(this.networkCollector, cdpRequestId);
+    if (id === undefined) {
       logger?.('no network request for ' + cdpRequestId);
-      return;
     }
-    return this.networkCollector.getIdForResource(request);
+    return id;
   }
 
   resolveReqidToCdpRequestId(reqid: number): string | undefined {
