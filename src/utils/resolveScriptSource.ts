@@ -4,6 +4,8 @@
 
 import {pathToFileURL} from 'node:url';
 
+const SCRIPT_RETRY_DELAY_MS = 50;
+
 export async function resolveScriptSource(
   inlineSource: string | undefined,
   sourcePath: string | undefined,
@@ -23,7 +25,20 @@ export async function resolveScriptSource(
     ? sourcePath
     : pathToFileURL(sourcePath).href;
   try {
-    return await context.loadResource(resourceUrl);
+    try {
+      return await context.loadResource(resourceUrl);
+    } catch (error) {
+      if (!(
+        error instanceof Error &&
+        'code' in error &&
+        error.code === 'ENOENT'
+      )) {
+        throw error;
+      }
+      // A build watcher can briefly remove a script while replacing it.
+      await new Promise(resolve => setTimeout(resolve, SCRIPT_RETRY_DELAY_MS));
+      return context.loadResource(resourceUrl);
+    }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     throw new Error(

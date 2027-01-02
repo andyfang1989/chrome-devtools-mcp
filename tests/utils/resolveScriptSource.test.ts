@@ -28,4 +28,33 @@ describe('resolveScriptSource', () => {
     assert.equal(source, '() => 1');
     sinon.assert.notCalled(loadResource);
   });
+
+  it('waits briefly for a generated script to reappear at the same URL', async () => {
+    const url = 'file:///workspace/dist/app.js';
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    const loadResource = sinon.stub();
+    loadResource
+      .onFirstCall()
+      .rejects(Object.assign(new Error('missing'), {code: 'ENOENT'}));
+    loadResource.onSecondCall().resolves('() => 2');
+
+    const source = resolveScriptSource(undefined, url, {loadResource});
+    await clock.tickAsync(49);
+    sinon.assert.calledOnceWithExactly(loadResource, url);
+    await clock.tickAsync(1);
+    assert.equal(await source, '() => 2');
+    sinon.assert.calledTwice(loadResource);
+    sinon.assert.calledWithExactly(loadResource.secondCall, url);
+  });
+
+  it('reports other failures with their original cause without retrying', async () => {
+    const url = 'file:///workspace/dist/app.js';
+    const failure = Object.assign(new Error('denied'), {code: 'EACCES'});
+    const loadResource = sinon.stub().rejects(failure);
+    await assert.rejects(resolveScriptSource(undefined, url, {loadResource}), {
+      message: `Unable to read script source from ${url}: denied`,
+      cause: failure,
+    });
+    sinon.assert.calledOnceWithExactly(loadResource, url);
+  });
 });
